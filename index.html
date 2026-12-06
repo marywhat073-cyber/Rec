@@ -234,41 +234,51 @@
     }
     .mode-panel {
       width: min(940px, 100%); padding: 28px; border: 1px solid #ffffff70; border-radius: 22px;
-      color: var(--ink); background: #ffffffdc; box-shadow: 0 20px 60px #080b1630;
+      color: var(--ink); background: #ffffffb8; box-shadow: 0 20px 60px #080b1630;
+      backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
     }
     .mode-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
     .mode-heading h1 { margin: 0; font-size: 24px; }
     .mode-heading p { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
     .mode-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .mode-card {
-      display: flex; min-width: 0; min-height: 178px; flex-direction: column; align-items: flex-start; gap: 11px;
+      display: flex; min-width: 0; min-height: 142px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 11px;
       padding: 20px; border: 1px solid var(--line); border-radius: 15px; color: var(--ink);
-      background: var(--panel); text-align: left; box-shadow: 0 4px 16px #20242c0a;
+      background: #ffffff8c; text-align: left; box-shadow: 0 4px 16px #20242c0a;
       transition: border-color .15s, transform .15s, box-shadow .15s;
     }
     .mode-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 24px #20242c14; }
-    .mode-card-icon {
-      display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px;
-      color: var(--accent); background: var(--accent-light); font-size: 17px; font-weight: 750;
-    }
     .mode-card strong { font-size: 17px; }
     .mode-card-description { color: var(--muted); font-size: 12px; line-height: 1.45; }
     .category-workspace { margin-top: 8px; }
     .category-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .category-heading h2 { margin: 0; font-size: 18px; }
     .category-workspace > p { margin: 8px 0 16px; color: var(--muted); font-size: 12px; line-height: 1.5; }
-    .category-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
-    .category-slot {
-      display: flex; min-width: 0; min-height: 116px; flex-direction: column; align-items: flex-start; justify-content: center;
-      gap: 8px; padding: 15px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink);
-      background: var(--panel); text-align: left;
+    .category-slots { margin-top: 14px; }
+    .service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .service-slot {
+      display: flex; min-width: 0; min-height: 128px; flex-direction: column; align-items: stretch; gap: 12px;
+      padding: 15px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink);
+      background: #ffffff80;
     }
-    .category-slot:hover { border-color: var(--accent); background: var(--accent-light); }
-    .category-slot strong { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-    .category-slot span { color: var(--muted); font-size: 11px; }
-    .category-empty { grid-column: 1 / -1; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; font-size: 12px; }
-    .category-feedback { min-height: 18px; margin-top: 10px; color: #b83c4a; font-size: 12px; }
-    body.dark .mode-panel { border-color: #ffffff2b; background: #181e2be8; }
+    .service-slot-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .service-slot h3 { margin: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 650; }
+    .service-slot .button { flex: 0 0 auto; padding: 7px 10px; font-size: 11px; }
+    .service-files { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .service-file {
+      display: flex; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
+      background: #ffffff70; text-align: left; font-size: 11px;
+    }
+    .service-file:hover { border-color: var(--accent); }
+    .service-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .service-file-action { flex: 0 0 auto; color: var(--accent); font-weight: 650; }
+    .service-empty { margin: 0; color: var(--muted); font-size: 11px; }
+    .category-feedback { min-height: 18px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+    .category-feedback.error { color: #b83c4a; }
+    body.dark .mode-panel { border-color: #ffffff2b; background: #181e2bb8; }
+    body.dark .mode-card, body.dark .service-slot { background: #242a37b8; }
+    body.dark .service-file { background: #1b202b99; }
     .history-overlay {
       position: fixed; z-index: 20; inset: 0; background: #10131a66;
       backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
@@ -359,12 +369,7 @@
       .mode-heading { align-items: center; margin-bottom: 17px; }
       .mode-heading h1 { font-size: 21px; }
       .mode-cards { grid-template-columns: 1fr; gap: 9px; }
-      .mode-card { min-height: 94px; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 5px 11px; padding: 13px; }
-      .mode-card-icon { grid-row: span 2; }
-      .mode-card strong { align-self: end; }
-      .mode-card-description { align-self: start; }
-      .category-slots { grid-template-columns: 1fr; gap: 8px; }
-      .category-slot { min-height: 78px; }
+      .mode-card { min-height: 98px; gap: 7px; padding: 14px; }
       .app-shell { display: flex; width: 100%; height: 100vh; height: 100dvh; min-height: 0; flex-direction: column; overflow: hidden; padding: 7px; }
       .topbar { flex: 0 0 auto; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
       .brand { gap: 7px; }
@@ -444,17 +449,14 @@
       </header>
       <div class="mode-cards" id="modeCards" role="group" aria-label="Workspace modes">
         <button class="mode-card" type="button" data-workspace-mode="pay">
-          <span class="mode-card-icon" aria-hidden="true">▧</span>
           <strong>Pay</strong>
-          <span class="mode-card-description">Create a custom image slot from a file on your device.</span>
+          <span class="mode-card-description">Open a service slot or add your own images.</span>
         </button>
         <button class="mode-card" type="button" data-workspace-mode="banking">
-          <span class="mode-card-icon" aria-hidden="true">▧</span>
           <strong>Banking</strong>
-          <span class="mode-card-description">Create a custom image slot from a file on your device.</span>
+          <span class="mode-card-description">Open a service slot or add your own images.</span>
         </button>
         <button class="mode-card" type="button" data-workspace-mode="new">
-          <span class="mode-card-icon" aria-hidden="true">＋</span>
           <strong>New</strong>
           <span class="mode-card-description">Start with an empty editor and choose any image to upload.</span>
         </button>
@@ -464,11 +466,10 @@
           <h2 id="categoryTitle">Your custom images</h2>
           <button class="button" id="categoryBackButton" type="button">Back to modes</button>
         </header>
-        <p>Upload images you choose, then open a slot to edit in Canvas Studio. No templates, logos, or sample artwork are included.</p>
-        <label class="button upload-zone" for="categoryFileInput">＋ Add local images<input id="categoryFileInput" type="file" accept="image/*" multiple></label>
-        <div class="category-slots" id="categorySlots" aria-live="polite">
-          <div class="category-empty">No custom image slots yet. Add one or more local image files.</div>
-        </div>
+        <p>Add your own local images to a named service slot or to the whole workspace. Slots are text-only and include no provider logos or sample artwork.</p>
+        <button class="button" id="addWorkspaceImagesButton" type="button">＋ Add local images</button>
+        <input id="categoryFileInput" type="file" accept="image/*" multiple aria-label="Select workspace images">
+        <div class="category-slots" id="categorySlots" aria-live="polite"></div>
         <p class="category-feedback" id="categoryFeedback" role="status" aria-live="polite"></p>
       </section>
     </div>
@@ -1186,13 +1187,19 @@
         history: [], timeline: [], activeTimelineId: null, timelineSequence: 0,
         editingControl: false, pendingHistoryLabel: null, previousTool: "select",
         selectionHidden: false, exporting: false,
-        selectedMode: null, categoryImages: new Map()
+        selectedMode: null, categoryImages: new Map(), pendingCategoryService: null
+      };
+
+      const categoryServices = {
+        pay: ["KBZPay", "WavePay", "AYA Pay", "CB Pay", "uabpay", "MytelPay", "MPT Pay"],
+        banking: ["KBZ Bank", "CB Bank", "AYA Bank", "uab bank", "MAB Bank", "Yoma Bank"]
       };
 
       function openCategoryMode(mode) {
         state.selectedMode = mode;
         $("#categoryTitle").textContent = `${mode === "pay" ? "Pay" : "Banking"} · Your custom images`;
         $("#categoryFeedback").textContent = "";
+        $("#categoryFeedback").classList.remove("error");
         $("#modeCards").classList.add("hidden");
         $("#categoryWorkspace").classList.remove("hidden");
         renderCategorySlots();
@@ -1201,46 +1208,97 @@
       function renderCategorySlots() {
         const slots = $("#categorySlots");
         const files = state.categoryImages.get(state.selectedMode) || [];
+        const services = categoryServices[state.selectedMode] || [];
+        const grid = document.createElement("div");
+        grid.className = "service-grid";
         slots.replaceChildren();
-        if (!files.length) {
-          const empty = document.createElement("div");
-          empty.className = "category-empty";
-          empty.textContent = "No custom image slots yet. Add one or more local image files.";
-          slots.append(empty);
-          return;
+
+        function appendSlot(title, service, slotFiles) {
+          const slot = document.createElement("article");
+          slot.className = "service-slot";
+          const header = document.createElement("div");
+          header.className = "service-slot-header";
+          const heading = document.createElement("h3");
+          heading.textContent = title;
+          header.append(heading);
+          if (service) {
+            const addButton = document.createElement("button");
+            addButton.type = "button";
+            addButton.className = "button";
+            addButton.textContent = "Add image";
+            addButton.setAttribute("aria-label", `Add image to ${service}`);
+            addButton.addEventListener("click", () => {
+              state.pendingCategoryService = service;
+              $("#categoryFileInput").click();
+            });
+            header.append(addButton);
+          }
+          slot.append(header);
+
+          if (!slotFiles.length) {
+            const empty = document.createElement("p");
+            empty.className = "service-empty";
+            empty.textContent = service ? "No images in this slot yet." : "Use Add local images to add files here.";
+            slot.append(empty);
+          } else {
+            const list = document.createElement("ul");
+            list.className = "service-files";
+            slotFiles.forEach((entry) => {
+              const item = document.createElement("li");
+              const openButton = document.createElement("button");
+              openButton.type = "button";
+              openButton.className = "service-file";
+              openButton.setAttribute("aria-label", `Open ${entry.file.name} in the editor`);
+              const name = document.createElement("span");
+              name.className = "service-file-name";
+              name.textContent = entry.file.name;
+              const action = document.createElement("span");
+              action.className = "service-file-action";
+              action.textContent = "Open";
+              openButton.append(name, action);
+              openButton.addEventListener("click", () => {
+                enterEditor();
+                loadImage(entry.file);
+              });
+              item.append(openButton);
+              list.append(item);
+            });
+            slot.append(list);
+          }
+          grid.append(slot);
         }
-        files.forEach((file, index) => {
-          const slot = document.createElement("button");
-          slot.type = "button";
-          slot.className = "category-slot";
-          slot.title = `Open ${file.name} in the editor`;
-          const icon = document.createElement("span");
-          icon.setAttribute("aria-hidden", "true");
-          icon.textContent = "▧";
-          const name = document.createElement("strong");
-          name.textContent = file.name;
-          const description = document.createElement("span");
-          description.textContent = `Image slot ${index + 1} · Open in editor`;
-          slot.append(icon, name, description);
-          slot.addEventListener("click", () => {
-            enterEditor();
-            loadImage(file);
-          });
-          slots.append(slot);
+
+        services.forEach((service) => {
+          appendSlot(service, service, files.filter((entry) => entry.service === service));
         });
+        const workspaceFiles = files.filter((entry) => !entry.service);
+        if (workspaceFiles.length) {
+          appendSlot("Workspace images", null, workspaceFiles);
+        }
+        slots.append(grid);
       }
 
-      function addCategoryImages(files) {
-        if (!state.selectedMode) return;
+      function addCategoryImages(files, service) {
+        if (!state.selectedMode || !files.length) return;
         const validFiles = files.filter((file) => file.type.startsWith("image/"));
+        const rejectedCount = files.length - validFiles.length;
         if (!validFiles.length) {
+          $("#categoryFeedback").classList.add("error");
           $("#categoryFeedback").textContent = "Choose one or more supported image files.";
           return;
         }
+        const services = categoryServices[state.selectedMode] || [];
+        const acceptedService = services.includes(service) ? service : null;
         const currentFiles = state.categoryImages.get(state.selectedMode) || [];
-        state.categoryImages.set(state.selectedMode, [...currentFiles, ...validFiles]);
+        state.categoryImages.set(state.selectedMode, [
+          ...currentFiles,
+          ...validFiles.map((file) => ({ file, service: acceptedService }))
+        ]);
         renderCategorySlots();
-        $("#categoryFeedback").textContent = `${validFiles.length} image slot${validFiles.length === 1 ? "" : "s"} added.`;
+        $("#categoryFeedback").classList.remove("error");
+        const destination = acceptedService ? ` to ${acceptedService}` : " to this workspace";
+        const skipped = rejectedCount ? ` ${rejectedCount} unsupported file${rejectedCount === 1 ? "" : "s"} skipped.` : "";
+        $("#categoryFeedback").textContent = `${validFiles.length} image${validFiles.length === 1 ? "" : "s"} added${destination}.${skipped}`;
       }
 
       function resetEditorToBlank() {
@@ -2705,8 +2763,14 @@
         });
       });
       $("#categoryFileInput").addEventListener("change", (event) => {
-        addCategoryImages([...event.target.files]);
+        const service = state.pendingCategoryService;
+        state.pendingCategoryService = null;
+        addCategoryImages([...event.target.files], service);
         event.target.value = "";
+      });
+      $("#addWorkspaceImagesButton").addEventListener("click", () => {
+        state.pendingCategoryService = null;
+        $("#categoryFileInput").click();
       });
       document.querySelectorAll("[data-workspace-mode]").forEach((button) => {
         button.addEventListener("click", () => {

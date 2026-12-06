@@ -9,7 +9,7 @@ The welcome gate is a client-side convenience only; it is not authentication for
 
 ## Edit an image
 
-After entering the four-digit passcode, choose **Pay** or **Banking** to create generic image slots from files you select, or **New** to open a blank editor. The category labels do not include category-specific designs: there are no bundled financial templates, logos, or sample images. **Lock** returns to the passcode screen, and **Reset** clears the PIN entry.
+After entering the four-digit passcode, choose **Pay** for text-only slots labeled KBZPay, WavePay, AYA Pay, CB Pay, uabpay, MytelPay, and MPT Pay, or **Banking** for KBZ Bank, CB Bank, AYA Bank, uab bank, MAB Bank, and Yoma Bank. Add your own images to individual slots or use **＋ Add local images** for workspace uploads; selecting an uploaded image opens it in the editor. The slots include no bundled provider logos, templates, or sample artwork. Choose **New** to open a blank editor. **Lock** returns to the passcode screen, and **Reset** clears the PIN entry.
 
 1. Select **Open image** or drop an image onto the canvas.
 2. Choose a device preset or enter custom dimensions to set the exact canvas and export size. Use **Cover** or **Contain**, the scale control, or the **Image** tool to frame and reposition the source image. The safe-area guide is preview-only and is excluded from exports.
