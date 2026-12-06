@@ -15,11 +15,11 @@ The welcome gate is a client-side convenience only; it is not authentication for
 4. Use the text-box styling, nudge arrows, size buttons, layer ordering, duplicate, visibility, and reset-position controls to manage layers. Select **Pick text color** to sample text on the canvas, or choose **Brush** and **Pick brush color** for freehand retouching.
 5. Choose **Copy PNG** to copy the image to the clipboard, or select PNG/JPG and **Save** to download at the exact canvas dimensions. JPEG quality is adjustable.
 6. Use **Undo** and **Reset edits** as needed. Open **မှတ်တမ်း (History)** to jump to a checkpoint recorded in the current editor session, including image uploads, text/layer changes, cover patches, and brush strokes; clear the log when desired.
-7. The welcome and editor backgrounds use a slow, subtle photo drift. The theme and platform background have separate toggles.
+7. The welcome and editor backgrounds randomly shuffle through the root `bg-video-1.mp4` to `bg-video-10.mp4` files and `bg-video.mp4` when available. The editor also recognizes existing `bg-video-#.mp4.mp4` names. Clips crossfade; missing or unsupported videos fall back to the background images and gradient. The theme and platform background have separate toggles.
 
 ## Publish with GitHub Pages
 
-1. Push `index.html` and `README.md` to the repository's `main` branch.
+1. Push `index.html`, `README.md`, and the root background media files to the repository's `main` branch.
 2. In GitHub, open **Settings → Pages**.
 3. Under **Build and deployment**, choose **Deploy from a branch**.
 4. Select branch **main** and folder **/ (root)**, then click **Save**.

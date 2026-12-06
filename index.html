@@ -31,18 +31,32 @@
       background: transparent;
     }
     body::before {
-      position: fixed; z-index: -1; inset: -2%; content: "";
+      position: fixed; z-index: -2; inset: -2%; content: "";
       background-image: linear-gradient(#f5f6f82e, #f5f6f82e), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #f8f9fc, #e8ebf3);
       background-size: cover; background-position: center;
       animation: live-background 42s ease-in-out infinite alternate;
       will-change: transform;
     }
+    #backgroundVideoLayer {
+      position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none;
+    }
+    #backgroundVideoLayer::after {
+      position: absolute; z-index: 1; inset: 0; content: "";
+      background: rgba(245, 246, 248, .3);
+    }
+    .background-video {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      opacity: 0; transition: opacity .8s ease;
+    }
+    .background-video.is-active { opacity: 1; }
     body.background-hidden::before { display: none; }
+    body.background-hidden #backgroundVideoLayer { display: none; }
     body.dark {
       color-scheme: dark; color: #e7eaf0; background: transparent;
       --ink: #e7eaf0; --muted: #a0a9ba; --line: #394153; --accent: #9a91ff;
       --accent-light: #34304f; --panel: #242a37; --control: #1b202b; --soft: #2b3241; --label: #b7bfcd;
     }
+    body.dark #backgroundVideoLayer::after { background: rgba(16, 19, 26, .4); }
     body.dark::before {
       background-image: linear-gradient(#10131a66, #10131a66), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #151923, #202636);
     }
@@ -163,14 +177,7 @@
     .hidden { display: none !important; }
     .welcome-screen {
       position: relative; isolation: isolate; display: grid; min-height: 100vh; place-items: center; overflow: hidden; padding: 24px;
-      background: #171b27;
-    }
-    .welcome-screen::before {
-      position: absolute; z-index: -1; inset: -2%; content: "";
-      background-image: linear-gradient(#1115221c, #11152252), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #343950, #1d2230);
-      background-size: cover; background-position: center;
-      animation: live-background 42s ease-in-out infinite alternate;
-      will-change: transform;
+      background: transparent;
     }
     .lock-card {
       width: min(100%, 430px); padding: 34px; border: 1px solid #ffffff61; border-radius: 22px;
@@ -189,8 +196,7 @@
     .unlock-error { min-height: 20px; margin: 0 0 10px !important; color: #b83c4a !important; font-size: 12px !important; }
     .lock-card.shake { animation: lock-shake .34s ease-in-out; }
     @keyframes lock-shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
-    body.dark .welcome-screen { background: #10131a; }
-    body.dark .welcome-screen::before { background-image: linear-gradient(#090c1440, #090c1470), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #151923, #202636); }
+    body.dark .welcome-screen { background: transparent; }
     body.dark .lock-card { background: #10152282; }
     .history-overlay {
       position: fixed; z-index: 20; inset: 0; background: #10131a66;
@@ -217,7 +223,8 @@
     .history-footer { padding: 14px 20px; border-top: 1px solid var(--line); }
     .history-footer .button { width: 100%; }
     @media (prefers-reduced-motion: reduce) {
-      body::before, .welcome-screen::before { animation: none; will-change: auto; }
+      body::before { animation: none; will-change: auto; }
+      .background-video { transition: none; }
     }
     .font-size-actions { display: flex; gap: 6px; }
     .font-size-actions input { flex: 1; }
@@ -278,6 +285,10 @@
   </style>
 </head>
 <body>
+  <div id="backgroundVideoLayer" aria-hidden="true">
+    <video id="backgroundVideoA" class="background-video" preload="auto" muted playsinline></video>
+    <video id="backgroundVideoB" class="background-video" preload="auto" muted playsinline></video>
+  </div>
   <section class="welcome-screen" id="welcomeScreen" aria-label="Canvas Studio welcome screen">
     <div class="lock-card" id="lockCard">
       <div class="brand-mark" aria-hidden="true">C</div>
@@ -560,6 +571,227 @@
       const viewport = $("#canvasViewport");
       const pinInputs = [...document.querySelectorAll(".pin-input")];
       const unlockButton = $("#unlockButton");
+      const backgroundVideos = [$("#backgroundVideoA"), $("#backgroundVideoB")];
+      const backgroundVideoSources = [
+        ...Array.from({ length: 10 }, (_, index) => `./bg-video-${index + 1}.mp4`),
+        "./bg-video.mp4",
+        ...Array.from({ length: 10 }, (_, index) => `./bg-video-${index + 1}.mp4.mp4`)
+      ];
+      const failedBackgroundVideos = new Set();
+      const retryBackgroundVideos = new Map();
+      const backgroundFadeMs = 850;
+      let activeBackgroundVideo = -1;
+      let nextBackgroundVideo = -1;
+      let initialBackgroundVideo = -1;
+      let initialVideoSlot = 0;
+      let lastBackgroundSource = "";
+      let backgroundTransitionRequested = false;
+      let backgroundRetryTimer = null;
+
+      function backgroundVideoEnabled() {
+        return !document.body.classList.contains("background-hidden");
+      }
+
+      function chooseBackgroundSource() {
+        const now = Date.now();
+        const available = backgroundVideoSources.filter((source) =>
+          !failedBackgroundVideos.has(source) && (!retryBackgroundVideos.has(source) || retryBackgroundVideos.get(source) <= now)
+        );
+        if (!available.length) return null;
+        const different = available.filter((source) => source !== lastBackgroundSource);
+        const choices = different.length ? different : available;
+        return choices[Math.floor(Math.random() * choices.length)];
+      }
+
+      function scheduleBackgroundRetry(delay) {
+        if (backgroundRetryTimer !== null) return;
+        backgroundRetryTimer = window.setTimeout(() => {
+          backgroundRetryTimer = null;
+          if (!backgroundVideoEnabled()) return;
+          if (activeBackgroundVideo < 0 && initialBackgroundVideo >= 0) startBackgroundVideo(initialBackgroundVideo);
+          else if (activeBackgroundVideo < 0) startInitialBackgroundVideo();
+          else if (backgroundTransitionRequested && nextBackgroundVideo >= 0) startBackgroundVideo(nextBackgroundVideo);
+          else if (activeBackgroundVideo >= 0 && nextBackgroundVideo < 0) prepareNextBackgroundVideo();
+          if (activeBackgroundVideo >= 0) resumeActiveBackgroundVideo();
+        }, delay || 4000);
+      }
+
+      function clearBackgroundVideo(video) {
+        video.pause();
+        video.classList.remove("is-active");
+        video.dataset.source = "";
+        video.removeAttribute("src");
+        video.load();
+      }
+
+      function loadBackgroundVideo(index, source) {
+        const video = backgroundVideos[index];
+        clearBackgroundVideo(video);
+        video.preload = "auto";
+        video.muted = true;
+        video.playsInline = true;
+        video.dataset.source = source;
+        video.src = source;
+        video.load();
+      }
+
+      function startInitialBackgroundVideo() {
+        if (!backgroundVideoEnabled() || activeBackgroundVideo >= 0 || initialBackgroundVideo >= 0) return;
+        const source = chooseBackgroundSource();
+        if (!source) {
+          scheduleBackgroundRetry(5000);
+          return;
+        }
+        const index = initialVideoSlot;
+        initialVideoSlot = 1 - initialVideoSlot;
+        initialBackgroundVideo = index;
+        loadBackgroundVideo(index, source);
+      }
+
+      function prepareNextBackgroundVideo() {
+        if (!backgroundVideoEnabled() || activeBackgroundVideo < 0 || nextBackgroundVideo >= 0) return;
+        const source = chooseBackgroundSource();
+        if (!source) {
+          scheduleBackgroundRetry(5000);
+          return;
+        }
+        nextBackgroundVideo = 1 - activeBackgroundVideo;
+        loadBackgroundVideo(nextBackgroundVideo, source);
+      }
+
+      function startBackgroundVideo(index) {
+        if (!backgroundVideoEnabled() || index < 0) return;
+        const video = backgroundVideos[index];
+        const source = video.dataset.source;
+        if (!source || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+        Promise.resolve(video.play()).then(() => {
+          if (video.dataset.source !== source || !backgroundVideoEnabled()) return;
+          const previousIndex = activeBackgroundVideo;
+          if (nextBackgroundVideo === index) nextBackgroundVideo = -1;
+          if (initialBackgroundVideo === index) initialBackgroundVideo = -1;
+          activeBackgroundVideo = index;
+          lastBackgroundSource = source;
+          backgroundTransitionRequested = false;
+          video.classList.add("is-active");
+          if (previousIndex >= 0 && previousIndex !== index) {
+            const previousVideo = backgroundVideos[previousIndex];
+            previousVideo.classList.remove("is-active");
+            window.setTimeout(() => {
+              if (activeBackgroundVideo !== previousIndex) clearBackgroundVideo(previousVideo);
+              prepareNextBackgroundVideo();
+            }, backgroundFadeMs + 50);
+          } else if (previousIndex < 0) {
+            prepareNextBackgroundVideo();
+          }
+        }).catch(() => {
+          scheduleBackgroundRetry(1400);
+        });
+      }
+
+      function resumeActiveBackgroundVideo() {
+        if (activeBackgroundVideo < 0) {
+          startInitialBackgroundVideo();
+          return;
+        }
+        const video = backgroundVideos[activeBackgroundVideo];
+        if (video.ended) {
+          backgroundTransitionRequested = true;
+          if (nextBackgroundVideo >= 0 && backgroundVideos[nextBackgroundVideo].readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+            startBackgroundVideo(nextBackgroundVideo);
+          } else if (nextBackgroundVideo < 0) {
+            prepareNextBackgroundVideo();
+          }
+          return;
+        }
+        if (video.paused) {
+          Promise.resolve(video.play()).catch(() => scheduleBackgroundRetry(1400));
+        }
+      }
+
+      function handleBackgroundVideoError(index) {
+        const video = backgroundVideos[index];
+        const source = video.dataset.source;
+        if (!source) return;
+        const errorCode = video.error ? video.error.code : 0;
+        if (errorCode === HTMLMediaElement.MEDIA_ERR_NETWORK) retryBackgroundVideos.set(source, Date.now() + 8000);
+        else failedBackgroundVideos.add(source);
+        const wasActive = activeBackgroundVideo === index;
+        const wasNext = nextBackgroundVideo === index;
+        const wasInitial = initialBackgroundVideo === index;
+        clearBackgroundVideo(video);
+        if (wasActive) activeBackgroundVideo = -1;
+        if (wasNext) nextBackgroundVideo = -1;
+        if (wasInitial) initialBackgroundVideo = -1;
+        if (wasActive) backgroundTransitionRequested = true;
+        if (activeBackgroundVideo < 0 && nextBackgroundVideo >= 0) {
+          const nextVideo = backgroundVideos[nextBackgroundVideo];
+          if (nextVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) startBackgroundVideo(nextBackgroundVideo);
+        } else if (activeBackgroundVideo < 0) {
+          startInitialBackgroundVideo();
+        } else if (nextBackgroundVideo < 0) {
+          prepareNextBackgroundVideo();
+        }
+        scheduleBackgroundRetry(5000);
+      }
+
+      backgroundVideos.forEach((video, index) => {
+        video.addEventListener("loadeddata", () => {
+          if (index === initialBackgroundVideo || (index === nextBackgroundVideo && backgroundTransitionRequested)) {
+            startBackgroundVideo(index);
+          }
+        });
+        video.addEventListener("canplay", () => {
+          if (index === nextBackgroundVideo && backgroundTransitionRequested) startBackgroundVideo(index);
+          else if (index === activeBackgroundVideo && video.paused && !video.ended) resumeActiveBackgroundVideo();
+        });
+        video.addEventListener("pause", () => {
+          if (index === activeBackgroundVideo && backgroundVideoEnabled() && !video.ended) {
+            scheduleBackgroundRetry(1400);
+          }
+        });
+        video.addEventListener("error", () => handleBackgroundVideoError(index));
+        video.addEventListener("timeupdate", () => {
+          if (index !== activeBackgroundVideo || backgroundTransitionRequested || !Number.isFinite(video.duration)) return;
+          if (video.duration - video.currentTime <= backgroundFadeMs / 1000 + 0.25) {
+            backgroundTransitionRequested = true;
+            if (nextBackgroundVideo >= 0 && backgroundVideos[nextBackgroundVideo].readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+              startBackgroundVideo(nextBackgroundVideo);
+            } else if (nextBackgroundVideo < 0) {
+              prepareNextBackgroundVideo();
+            }
+          }
+        });
+        video.addEventListener("ended", () => {
+          if (index !== activeBackgroundVideo) return;
+          backgroundTransitionRequested = true;
+          if (nextBackgroundVideo >= 0 && backgroundVideos[nextBackgroundVideo].readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+            startBackgroundVideo(nextBackgroundVideo);
+          } else {
+            video.classList.remove("is-active");
+            if (nextBackgroundVideo < 0) prepareNextBackgroundVideo();
+            scheduleBackgroundRetry(1500);
+          }
+        });
+      });
+
+      function setBackgroundVideoVisible(visible) {
+        if (!visible) {
+          backgroundVideos.forEach((video) => video.pause());
+          return;
+        }
+        resumeActiveBackgroundVideo();
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && backgroundVideoEnabled()) setBackgroundVideoVisible(true);
+      });
+      window.addEventListener("online", () => {
+        failedBackgroundVideos.clear();
+        retryBackgroundVideos.clear();
+        if (activeBackgroundVideo < 0) startInitialBackgroundVideo();
+        else if (nextBackgroundVideo < 0) prepareNextBackgroundVideo();
+      });
+      startInitialBackgroundVideo();
 
       function updateUnlockButton() {
         unlockButton.disabled = !pinInputs.every((input) => input.value.length === 1);
@@ -1991,6 +2223,7 @@
         const hidden = document.body.classList.toggle("background-hidden");
         $("#backgroundButton").setAttribute("aria-pressed", String(!hidden));
         $("#backgroundButton").innerHTML = `▧ <span class="long-label">${hidden ? "Show background" : "Hide background"}</span>`;
+        setBackgroundVideoVisible(!hidden);
       });
       $("#sampleColorButton").addEventListener("click", () => {
         if (!state.loaded) return;
