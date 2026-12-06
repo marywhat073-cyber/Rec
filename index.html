@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
+  <title>Receipt Studio — Image editor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #20242c;
+      background: #f5f6f8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --ink: #20242c;
+      --muted: #737b89;
+      --line: #e6e8ed;
+      --accent: #5548e8;
+      --accent-light: #eeedff;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; min-height: 100vh; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, .upload-zone:focus-visible {
+      outline: 3px solid #aaa5ff;
+      outline-offset: 2px;
+    }
+
+    .app-shell { max-width: 1560px; margin: 0 auto; padding: 22px 28px 30px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; width: 42px; height: 42px; place-items: center; border-radius: 13px;
+      color: white; background: linear-gradient(145deg, #7166ff, #4d43d7); font-size: 19px; font-weight: 800;
+      box-shadow: 0 5px 14px #5548e833;
+    }
+    h1 { margin: 0; font-size: 18px; letter-spacing: -.03em; }
+    .brand p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .top-actions, .toolbar, .zoom-controls { display: flex; align-items: center; gap: 8px; }
+    .button {
+      display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 8px;
+      padding: 0 13px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink);
+      background: white; font-size: 13px; font-weight: 600; transition: background .15s, border-color .15s, transform .15s;
+    }
+    .button:hover { border-color: #c9cbd4; background: #fafaff; }
+    .button:active { transform: translateY(1px); }
+    .button.primary { border-color: var(--accent); color: white; background: var(--accent); }
+    .button.primary:hover { border-color: #4337d1; background: #4337d1; }
+    .button:disabled { cursor: not-allowed; opacity: .48; }
+    .button.icon-button { width: 36px; min-height: 34px; padding: 0; font-size: 17px; }
+    .button.danger { color: #b83c4a; }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: 0 4px 18px #20242c08; }
+    .editor-panel { min-width: 0; }
+    .toolbar { min-height: 58px; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    .tool-group { display: flex; align-items: center; gap: 7px; }
+    .separator { width: 1px; height: 24px; margin: 0 3px; background: var(--line); }
+    .zoom-label { min-width: 44px; color: var(--muted); text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .canvas-viewport {
+      position: relative; display: grid; min-height: 420px; height: min(68vh, 760px); overflow: auto;
+      place-items: center; padding: 24px; background-color: #f0f1f4;
+      background-image: linear-gradient(45deg, #e8e9ed 25%, transparent 25%), linear-gradient(-45deg, #e8e9ed 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e8e9ed 75%), linear-gradient(-45deg, transparent 75%, #e8e9ed 75%);
+      background-size: 18px 18px; background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    }
+    #receiptCanvas {
+      display: none; flex: none; max-width: none; background: white; box-shadow: 0 8px 26px #18202d26;
+      touch-action: none;
+    }
+    .empty-state { max-width: 330px; padding: 32px 18px; color: var(--muted); text-align: center; }
+    .empty-icon { display: grid; width: 58px; height: 58px; margin: 0 auto 15px; place-items: center; border: 1px solid #e6e4ff; border-radius: 17px; color: var(--accent); background: white; font-size: 25px; }
+    .empty-state h2 { margin: 0 0 7px; color: var(--ink); font-size: 16px; }
+    .empty-state p { margin: 0 0 17px; font-size: 13px; line-height: 1.55; }
+    .statusbar { display: flex; min-height: 42px; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 15px; color: var(--muted); font-size: 11px; }
+    .status-indicator { display: flex; align-items: center; gap: 7px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #b7bdc8; }
+    .status-dot.ready { background: #37ad75; }
+
+    .sidebar { display: grid; gap: 14px; }
+    .section { padding: 16px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+    .section-heading h2 { margin: 0; font-size: 13px; letter-spacing: -.01em; }
+    .eyebrow { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .layer-list { display: grid; gap: 6px; max-height: 220px; overflow: auto; }
+    .layer-item {
+      display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px;
+      border: 1px solid transparent; border-radius: 9px; color: var(--ink); background: #f7f8fa;
+      text-align: left; cursor: pointer;
+    }
+    .layer-item:hover { background: #f0f0ff; }
+    .layer-item.active { border-color: #d7d4ff; background: var(--accent-light); }
+    .layer-icon { display: grid; width: 30px; height: 30px; flex: none; place-items: center; border-radius: 8px; color: var(--accent); background: white; font-size: 12px; font-weight: 800; }
+    .layer-copy { min-width: 0; flex: 1; }
+    .layer-name, .layer-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .layer-name { font-size: 12px; font-weight: 650; }
+    .layer-preview { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .empty-layers { padding: 16px 8px; color: var(--muted); text-align: center; font-size: 12px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 10px; }
+    .field { display: grid; min-width: 0; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #5e6572; font-size: 11px; font-weight: 650; }
+    .field input:not([type="color"]), .field select {
+      width: 100%; min-width: 0; height: 36px; padding: 0 9px;
+      border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: white; font-size: 12px;
+    }
+    .field input[type="color"] { width: 100%; height: 36px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+    .field input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .position-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .inline-label { display: flex; justify-content: space-between; gap: 8px; }
+    .inline-label output { color: var(--muted); font-weight: 500; }
+    .layer-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .hint { margin: 11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .patch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .patch-grid .field { min-width: 0; }
+    .patch-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+    .patch-actions .button { min-height: 34px; padding: 0 10px; font-size: 11px; }
+    .notice { min-height: 16px; margin-top: 8px; color: #b83c4a; font-size: 11px; }
+    .hidden { display: none !important; }
+    #fileInput { display: none; }
+    .upload-zone { display: inline-flex; }
+
+    @media (max-width: 980px) {
+      .app-shell { padding: 18px 18px 24px; }
+      .workspace { grid-template-columns: minmax(0, 1fr) 300px; gap: 13px; }
+      .canvas-viewport { min-height: 360px; height: 62vh; }
+    }
+    @media (max-width: 740px) {
+      .app-shell { padding: 14px 12px 20px; }
+      .topbar { align-items: flex-start; }
+      .brand-mark { width: 38px; height: 38px; }
+      .brand p { max-width: 160px; }
+      .top-actions { gap: 6px; }
+      .top-actions .button { min-height: 36px; padding: 0 9px; font-size: 11px; }
+      .workspace { grid-template-columns: 1fr; }
+      .canvas-viewport { min-height: 300px; height: 55vh; padding: 14px; }
+      .sidebar { grid-template-columns: 1fr; }
+      .toolbar { padding: 9px 10px; }
+      .button { min-height: 35px; padding: 0 10px; }
+    }
+    @media (max-width: 420px) {
+      .brand p { display: none; }
+      .top-actions .button .long-label { display: none; }
+      .toolbar { flex-wrap: wrap; gap: 8px; }
+      .toolbar .tool-group:last-child { margin-left: auto; }
+      .canvas-viewport { min-height: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">R</div>
+        <div><h1>Receipt Studio</h1><p>A private, in-browser receipt image editor</p></div>
+      </div>
+      <div class="top-actions">
+        <label class="button upload-zone" for="fileInput" tabindex="0" role="button">＋ <span class="long-label">Upload image</span><input id="fileInput" type="file" accept="image/*"></label>
+        <button class="button primary" id="exportButton" type="button" disabled>↓ <span class="long-label">Export PNG</span></button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel editor-panel" aria-label="Receipt canvas editor">
+        <div class="toolbar">
+          <div class="tool-group" role="group" aria-label="Canvas tools">
+            <button class="button" id="selectTool" type="button" aria-pressed="true">↖ Select</button>
+            <button class="button" id="brushTool" type="button" aria-pressed="false">◉ Patch</button>
+          </div>
+          <div class="tool-group zoom-controls" role="group" aria-label="Canvas zoom">
+            <button class="button icon-button" id="zoomOut" type="button" aria-label="Zoom out" disabled>−</button>
+            <span class="zoom-label" id="zoomLabel">100%</span>
+            <button class="button icon-button" id="zoomIn" type="button" aria-label="Zoom in" disabled>＋</button>
+            <span class="separator" aria-hidden="true"></span>
+            <button class="button" id="fitButton" type="button" disabled>Fit / Reset</button>
+          </div>
+        </div>
+        <div class="canvas-viewport" id="canvasViewport">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon" aria-hidden="true">▧</div>
+            <h2>Start with a receipt image</h2>
+            <p>Choose a photo or scan from your device. Your image stays in this browser.</p>
+            <label class="button upload-zone" for="fileInput" tabindex="0" role="button">＋ Choose an image</label>
+          </div>
+          <canvas id="receiptCanvas" aria-label="Editable receipt image"></canvas>
+        </div>
+        <div class="statusbar">
+          <span class="status-indicator"><span class="status-dot" id="statusDot"></span><span id="statusText">No image loaded</span></span>
+          <span id="imageDimensions">PNG export · 2× resolution</span>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Editing controls">
+        <section class="panel section">
+          <div class="section-heading">
+            <div><span class="eyebrow">01 · Content</span><h2 style="margin-top:5px">Text layers</h2></div>
+            <button class="button icon-button" id="addLayerButton" type="button" aria-label="Add text layer">＋</button>
+          </div>
+          <div class="layer-list" id="layerList" aria-label="Text layers list"></div>
+        </section>
+
+        <section class="panel section">
+          <div class="section-heading">
+            <div><span class="eyebrow">02 · Appearance</span><h2 style="margin-top:5px">Selected layer</h2></div>
+          </div>
+          <div id="layerEditor" class="fields">
+            <div class="field full"><label for="layerText">Text content</label><input id="layerText" type="text" autocomplete="off" disabled placeholder="Select or add a layer"></div>
+            <div class="field full"><label for="fontFamily">Font family</label>
+              <select id="fontFamily" disabled>
+                <option value="Arial, sans-serif">Arial</option>
+                <option value="Georgia, serif">Georgia</option>
+                <option value="'Times New Roman', serif">Times New Roman</option>
+                <option value="'Courier New', monospace">Courier New</option>
+                <option value="Verdana, sans-serif">Verdana</option>
+                <option value="system-ui, sans-serif">System UI</option>
+              </select>
+            </div>
+            <div class="field"><label for="fontSize">Font size (px)</label><input id="fontSize" type="number" min="6" max="300" step="1" value="28" disabled></div>
+            <div class="field"><label for="fontWeight">Font weight</label>
+              <select id="fontWeight" disabled><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semi-bold</option><option value="700">Bold</option><option value="800">Extra bold</option></select>
+            </div>
+            <div class="field"><label for="textColor">Text color</label><input id="textColor" type="color" value="#20242c" disabled></div>
+            <div class="field"><label for="textAlign">Alignment</label>
+              <select id="textAlign" disabled><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
+            </div>
+            <div class="field full">
+              <div class="position-fields">
+                <div class="field"><label for="positionX">X position (px)</label><input id="positionX" type="number" min="0" step="1" disabled></div>
+                <div class="field"><label for="positionY">Y position (px)</label><input id="positionY" type="number" min="0" step="1" disabled></div>
+              </div>
+            </div>
+          </div>
+          <div class="layer-actions"><button class="button danger" id="deleteLayerButton" type="button" disabled>Delete layer</button></div>
+          <p class="hint">Drag text on the image to position it. X / Y are measured in original image pixels.</p>
+        </section>
+
+        <section class="panel section">
+          <div class="section-heading">
+            <div><span class="eyebrow">03 · Retouch</span><h2 style="margin-top:5px">Patch brush</h2></div>
+          </div>
+          <div class="patch-grid">
+            <div class="field"><label for="brushColor">Patch color</label><input id="brushColor" type="color" value="#ffffff"></div>
+            <div class="field">
+              <label class="inline-label" for="brushSize"><span>Brush size</span><output id="brushSizeValue">24 px</output></label>
+              <input id="brushSize" type="range" min="2" max="160" step="1" value="24">
+            </div>
+          </div>
+          <div class="patch-actions">
+            <button class="button" id="sampleButton" type="button" disabled>◉ Sample color</button>
+            <button class="button" id="undoPatchButton" type="button" disabled>Undo patch</button>
+            <button class="button" id="clearPatchesButton" type="button" disabled>Clear patches</button>
+          </div>
+          <p class="hint">Choose Patch to paint, or sample a nearby paper color first. Patches sit above the image and below your text.</p>
+          <div class="notice" id="notice" role="status" aria-live="polite"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (selector) => document.querySelector(selector);
+      const canvas = $("#receiptCanvas");
+      const ctx = canvas.getContext("2d");
+      const viewport = $("#canvasViewport");
+      let image = new Image();
+      const state = {
+        loaded: false, zoom: 1, fitZoom: 1, tool: "select", sampleMode: false,
+        layers: [], selectedLayer: null, patches: [], activePatch: null,
+        draggingLayer: false, pointerStart: null, baseImageUrl: null
+      };
+      const controls = {
+        text: $("#layerText"), family: $("#fontFamily"), size: $("#fontSize"),
+        weight: $("#fontWeight"), color: $("#textColor"), align: $("#textAlign"),
+        x: $("#positionX"), y: $("#positionY")
+      };
+
+      function setNotice(message, isError) {
+        const notice = $("#notice");
+        notice.textContent = message;
+        notice.style.color = isError ? "#b83c4a" : "#35835d";
+      }
+
+      function selectedLayer() {
+        return state.layers.find((layer) => layer.id === state.selectedLayer) || null;
+      }
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function setZoom(value) {
+        if (!state.loaded) return;
+        const minimumZoom = Math.min(0.03, state.fitZoom);
+        const maximumZoom = Math.min(4, Math.max(0.03, state.fitZoom * 5));
+        state.zoom = clamp(value, minimumZoom, maximumZoom);
+        canvas.style.width = `${Math.round(canvas.width * state.zoom)}px`;
+        canvas.style.height = `${Math.round(canvas.height * state.zoom)}px`;
+        $("#zoomLabel").textContent = `${Math.round((state.zoom / state.fitZoom) * 100)}%`;
+      }
+
+      function fitCanvas() {
+        if (!state.loaded) return;
+        const availableWidth = Math.max(160, viewport.clientWidth - 52);
+        const availableHeight = Math.max(160, viewport.clientHeight - 52);
+        state.fitZoom = Math.min(availableWidth / canvas.width, availableHeight / canvas.height, 1);
+        setZoom(state.fitZoom);
+        viewport.scrollTop = 0;
+        viewport.scrollLeft = 0;
+      }
+
+      function roundedFontSize(value) {
+        const parsed = Number.parseInt(value, 10);
+        return clamp(Number.isFinite(parsed) ? parsed : 28, 6, 300);
+      }
+
+      function layerBounds(layer) {
+        ctx.save();
+        ctx.font = `${layer.weight} ${layer.size}px ${layer.family}`;
+        ctx.textAlign = layer.align;
+        ctx.textBaseline = "top";
+        const metrics = ctx.measureText(layer.text || " ");
+        const width = metrics.width;
+        const left = layer.align === "center" ? layer.x - width / 2 : layer.align === "right" ? layer.x - width : layer.x;
+        const ascent = metrics.actualBoundingBoxAscent || layer.size * 0.8;
+        const descent = metrics.actualBoundingBoxDescent || layer.size * 0.2;
+        ctx.restore();
+        return { left, top: layer.y, width, height: ascent + descent };
+      }
+
+      function drawLayer(layer, context, showSelection) {
+        context.save();
+        context.font = `${layer.weight} ${layer.size}px ${layer.family}`;
+        context.fillStyle = layer.color;
+        context.textAlign = layer.align;
+        context.textBaseline = "top";
+        context.fillText(layer.text, layer.x, layer.y);
+        if (showSelection && layer.id === state.selectedLayer && state.tool === "select") {
+          const bounds = layerBounds(layer);
+          const pad = Math.max(3, layer.size * 0.1);
+          context.setLineDash([Math.max(3, layer.size * 0.16), Math.max(2, layer.size * 0.1)]);
+          context.lineWidth = Math.max(1, canvas.width / 1200);
+          context.strokeStyle = "#5548e8";
+          context.strokeRect(bounds.left - pad, bounds.top - pad, bounds.width + pad * 2, bounds.height + pad * 2);
+        }
+        context.restore();
+      }
+
+      function drawPatch(context, patch) {
+        if (!patch.points.length) return;
+        context.save();
+        context.strokeStyle = patch.color;
+        context.lineWidth = patch.size;
+        context.lineCap = "round";
+        context.lineJoin = "round";
+        context.beginPath();
+        context.moveTo(patch.points[0].x, patch.points[0].y);
+        for (let i = 1; i < patch.points.length; i += 1) {
+          context.lineTo(patch.points[i].x, patch.points[i].y);
+        }
+        if (patch.points.length === 1) {
+          context.lineTo(patch.points[0].x + 0.01, patch.points[0].y + 0.01);
+        }
+        context.stroke();
+        context.restore();
+      }
+
+      function render() {
+        if (!state.loaded) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        for (const patch of state.patches) drawPatch(ctx, patch);
+        for (const layer of state.layers) drawLayer(layer, ctx, true);
+      }
+
+      function updateLayerList() {
+        const list = $("#layerList");
+        list.replaceChildren();
+        if (state.layers.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-layers";
+          empty.textContent = "No text layers yet. Add one to get started.";
+          list.append(empty);
+          return;
+        }
+        for (const layer of [...state.layers].reverse()) {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = `layer-item${layer.id === state.selectedLayer ? " active" : ""}`;
+          item.setAttribute("aria-pressed", String(layer.id === state.selectedLayer));
+          const icon = document.createElement("span");
+          icon.className = "layer-icon";
+          icon.textContent = "T";
+          const copy = document.createElement("span");
+          copy.className = "layer-copy";
+          const name = document.createElement("span");
+          name.className = "layer-name";
+          name.textContent = layer.name;
+          const preview = document.createElement("span");
+          preview.className = "layer-preview";
+          preview.textContent = layer.text || "Empty text";
+          copy.append(name, preview);
+          item.append(icon, copy);
+          item.addEventListener("click", () => selectLayer(layer.id));
+          list.append(item);
+        }
+      }
+
+      function selectLayer(id) {
+        state.selectedLayer = id;
+        const layer = selectedLayer();
+        for (const control of Object.values(controls)) control.disabled = !layer;
+        $("#deleteLayerButton").disabled = !layer;
+        if (layer) {
+          controls.text.value = layer.text;
+          controls.family.value = layer.family;
+          controls.size.value = layer.size;
+          controls.weight.value = layer.weight;
+          controls.color.value = layer.color;
+          controls.align.value = layer.align;
+          controls.x.value = Math.round(layer.x);
+          controls.y.value = Math.round(layer.y);
+        } else {
+          controls.text.value = "";
+          controls.x.value = "";
+          controls.y.value = "";
+        }
+        updateLayerList();
+        render();
+      }
+
+      function addLayer() {
+        if (!state.loaded) {
+          setNotice("Upload an image before adding text.", true);
+          return;
+        }
+        const number = state.layers.length + 1;
+        const layer = {
+          id: `layer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: `Text ${number}`, text: "New text", x: Math.round(canvas.width / 2),
+          y: Math.round(canvas.height / 2), size: Math.max(12, Math.round(canvas.width / 24)),
+          family: "Arial, sans-serif", weight: "400", color: "#20242c", align: "center"
+        };
+        state.layers.push(layer);
+        selectLayer(layer.id);
+        controls.text.focus();
+        controls.text.select();
+      }
+
+      function updateFromControl(property, value) {
+        const layer = selectedLayer();
+        if (!layer) return;
+        if (property === "size") value = roundedFontSize(value);
+        if (property === "x") value = clamp(Number(value) || 0, 0, canvas.width);
+        if (property === "y") value = clamp(Number(value) || 0, 0, canvas.height);
+        layer[property] = value;
+        if (property === "text" && layer.name.startsWith("Text ")) {
+          const firstWord = value.trim().split(/\s+/)[0];
+          if (firstWord) layer.name = firstWord.slice(0, 24);
+        }
+        if (property === "x") controls.x.value = Math.round(value);
+        if (property === "y") controls.y.value = Math.round(value);
+        if (property === "size") controls.size.value = value;
+        updateLayerList();
+        render();
+      }
+
+      function canvasPoint(event) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: clamp((event.clientX - rect.left) * canvas.width / rect.width, 0, canvas.width),
+          y: clamp((event.clientY - rect.top) * canvas.height / rect.height, 0, canvas.height)
+        };
+      }
+
+      function layerAt(point) {
+        for (let i = state.layers.length - 1; i >= 0; i -= 1) {
+          const layer = state.layers[i];
+          const bounds = layerBounds(layer);
+          const pad = Math.max(5, layer.size * 0.12);
+          if (point.x >= bounds.left - pad && point.x <= bounds.left + bounds.width + pad &&
+              point.y >= bounds.top - pad && point.y <= bounds.top + bounds.height + pad) return layer;
+        }
+        return null;
+      }
+
+      function setTool(tool) {
+        state.tool = tool;
+        if (tool !== "select") state.sampleMode = false;
+        $("#selectTool").setAttribute("aria-pressed", String(tool === "select"));
+        $("#brushTool").setAttribute("aria-pressed", String(tool === "brush"));
+        canvas.style.cursor = tool === "brush" ? "crosshair" : state.sampleMode ? "copy" : "default";
+        render();
+      }
+
+      async function loadImage(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          setNotice("Please choose a valid image file.", true);
+          return;
+        }
+        const url = URL.createObjectURL(file);
+        try {
+          const loadedImage = new Image();
+          await new Promise((resolve, reject) => {
+            loadedImage.onload = resolve;
+            loadedImage.onerror = () => reject(new Error("This image could not be decoded."));
+            loadedImage.src = url;
+          });
+          if (state.baseImageUrl) URL.revokeObjectURL(state.baseImageUrl);
+          state.baseImageUrl = url;
+          image = loadedImage;
+          canvas.width = loadedImage.naturalWidth;
+          canvas.height = loadedImage.naturalHeight;
+          state.layers = [];
+          state.patches = [];
+          state.activePatch = null;
+          state.loaded = true;
+          state.selectedLayer = null;
+          canvas.style.display = "block";
+          $("#emptyState").classList.add("hidden");
+          $("#exportButton").disabled = false;
+          $("#fitButton").disabled = false;
+          $("#zoomIn").disabled = false;
+          $("#zoomOut").disabled = false;
+          $("#sampleButton").disabled = false;
+          $("#statusDot").classList.add("ready");
+          $("#statusText").textContent = file.name;
+          $("#imageDimensions").textContent = `${canvas.width.toLocaleString()} × ${canvas.height.toLocaleString()} px · PNG export · 2×`;
+          selectLayer(null);
+          $("#undoPatchButton").disabled = true;
+          $("#clearPatchesButton").disabled = true;
+          setTool("select");
+          requestAnimationFrame(fitCanvas);
+          setNotice("", false);
+        } catch (error) {
+          URL.revokeObjectURL(url);
+          setNotice(error.message || "The selected image could not be opened.", true);
+        } finally {
+          $("#fileInput").value = "";
+        }
+      }
+
+      function exportPng() {
+        if (!state.loaded) return;
+        const scale = 2;
+        const output = document.createElement("canvas");
+        output.width = canvas.width * scale;
+        output.height = canvas.height * scale;
+        const outputContext = output.getContext("2d");
+        outputContext.scale(scale, scale);
+        outputContext.drawImage(image, 0, 0, canvas.width, canvas.height);
+        for (const patch of state.patches) drawPatch(outputContext, patch);
+        for (const layer of state.layers) drawLayer(layer, outputContext, false);
+        output.toBlob((blob) => {
+          if (!blob) {
+            setNotice("PNG export failed. Try an image with smaller dimensions.", true);
+            return;
+          }
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = "edited-receipt.png";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          setNotice("High-resolution PNG downloaded.", false);
+        }, "image/png");
+      }
+
+      $("#fileInput").addEventListener("change", (event) => loadImage(event.target.files[0]));
+      document.querySelectorAll(".upload-zone").forEach((label) => {
+        label.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            $("#fileInput").click();
+          }
+        });
+      });
+      $("#exportButton").addEventListener("click", exportPng);
+      $("#addLayerButton").addEventListener("click", addLayer);
+      $("#deleteLayerButton").addEventListener("click", () => {
+        if (!state.selectedLayer) return;
+        state.layers = state.layers.filter((layer) => layer.id !== state.selectedLayer);
+        selectLayer(state.layers.length ? state.layers[state.layers.length - 1].id : null);
+      });
+      $("#selectTool").addEventListener("click", () => setTool("select"));
+      $("#brushTool").addEventListener("click", () => setTool("brush"));
+      $("#zoomIn").addEventListener("click", () => setZoom(state.zoom * 1.2));
+      $("#zoomOut").addEventListener("click", () => setZoom(state.zoom / 1.2));
+      $("#fitButton").addEventListener("click", fitCanvas);
+      $("#brushSize").addEventListener("input", (event) => {
+        $("#brushSizeValue").textContent = `${event.target.value} px`;
+      });
+      $("#sampleButton").addEventListener("click", () => {
+        if (!state.loaded) return;
+        state.sampleMode = !state.sampleMode;
+        if (state.sampleMode) {
+          state.tool = "select";
+          $("#selectTool").setAttribute("aria-pressed", "true");
+          $("#brushTool").setAttribute("aria-pressed", "false");
+        }
+        canvas.style.cursor = state.sampleMode ? "copy" : "default";
+        $("#sampleButton").textContent = state.sampleMode ? "Click image to sample…" : "◉ Sample color";
+      });
+      $("#undoPatchButton").addEventListener("click", () => {
+        state.patches.pop();
+        $("#undoPatchButton").disabled = state.patches.length === 0;
+        $("#clearPatchesButton").disabled = state.patches.length === 0;
+        render();
+      });
+      $("#clearPatchesButton").addEventListener("click", () => {
+        state.patches = [];
+        $("#undoPatchButton").disabled = true;
+        $("#clearPatchesButton").disabled = true;
+        render();
+      });
+
+      controls.text.addEventListener("input", (event) => updateFromControl("text", event.target.value));
+      controls.family.addEventListener("change", (event) => updateFromControl("family", event.target.value));
+      controls.size.addEventListener("input", (event) => updateFromControl("size", event.target.value));
+      controls.weight.addEventListener("change", (event) => updateFromControl("weight", event.target.value));
+      controls.color.addEventListener("input", (event) => updateFromControl("color", event.target.value));
+      controls.align.addEventListener("change", (event) => updateFromControl("align", event.target.value));
+      controls.x.addEventListener("input", (event) => updateFromControl("x", event.target.value));
+      controls.y.addEventListener("input", (event) => updateFromControl("y", event.target.value));
+
+      canvas.addEventListener("pointerdown", (event) => {
+        if (!state.loaded) return;
+        event.preventDefault();
+        const point = canvasPoint(event);
+        canvas.setPointerCapture(event.pointerId);
+        if (state.sampleMode) {
+          try {
+            const pixel = ctx.getImageData(Math.round(point.x), Math.round(point.y), 1, 1).data;
+            $("#brushColor").value = `#${[pixel[0], pixel[1], pixel[2]].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+            state.sampleMode = false;
+            $("#sampleButton").textContent = "◉ Sample color";
+            canvas.style.cursor = "default";
+            setNotice("Patch color sampled from the image.", false);
+          } catch (error) {
+            setNotice("Unable to sample a color from this image.", true);
+          }
+          return;
+        }
+        if (state.tool === "brush") {
+          state.activePatch = { color: $("#brushColor").value, size: Number($("#brushSize").value), points: [point] };
+          state.patches.push(state.activePatch);
+          $("#undoPatchButton").disabled = false;
+          $("#clearPatchesButton").disabled = false;
+          render();
+          return;
+        }
+        const hit = layerAt(point);
+        if (hit) {
+          selectLayer(hit.id);
+          state.draggingLayer = true;
+          state.pointerStart = { x: point.x - hit.x, y: point.y - hit.y };
+        } else {
+          selectLayer(null);
+        }
+      });
+
+      canvas.addEventListener("pointermove", (event) => {
+        if (!state.loaded) return;
+        const point = canvasPoint(event);
+        if (state.activePatch) {
+          state.activePatch.points.push(point);
+          render();
+        } else if (state.draggingLayer) {
+          const layer = selectedLayer();
+          if (!layer) return;
+          layer.x = clamp(point.x - state.pointerStart.x, 0, canvas.width);
+          layer.y = clamp(point.y - state.pointerStart.y, 0, canvas.height);
+          controls.x.value = Math.round(layer.x);
+          controls.y.value = Math.round(layer.y);
+          render();
+        } else if (state.tool === "select" && !state.sampleMode) {
+          canvas.style.cursor = layerAt(point) ? "move" : "default";
+        }
+      });
+
+      function endPointer() {
+        state.activePatch = null;
+        state.draggingLayer = false;
+        state.pointerStart = null;
+      }
+      canvas.addEventListener("pointerup", endPointer);
+      canvas.addEventListener("pointercancel", endPointer);
+      canvas.addEventListener("lostpointercapture", endPointer);
+      window.addEventListener("resize", () => {
+        if (state.loaded && Math.abs(state.zoom - state.fitZoom) < 0.001) fitCanvas();
+      });
+
+      viewport.addEventListener("dragover", (event) => event.preventDefault());
+      viewport.addEventListener("drop", (event) => {
+        event.preventDefault();
+        const file = [...event.dataTransfer.files].find((candidate) => candidate.type.startsWith("image/"));
+        if (file) loadImage(file);
+        else setNotice("Drop an image file to load it.", true);
+      });
+    })();
+  </script>
+</body>
+</html>
