@@ -5,13 +5,14 @@ A single-file image editor that runs in your browser. Images and edits stay on y
 ## Run locally
 
 Open `index.html` in a modern browser, or serve this folder with VS Code Live Server.
+The welcome gate is a client-side convenience only; it is not authentication for sensitive content.
 
 ## Edit an image
 
 1. Select **Open image** or drop an image onto the canvas.
 2. Use **Fit / Reset view** and the zoom controls to manage the canvas view.
-3. Add text layers. Edit text, font (including Noto Sans Myanmar), size, weight, color, alignment, and X/Y anchor position. Drag a selected layer on the canvas; new layers inherit the selected layer's style and position.
-4. Choose **Brush** to draw or retouch. Set the brush color and size, or select **Pick canvas color** and sample a pixel from the image.
+3. Click an image spot to add text, or click an existing layer to quick-edit it. New text layers sample an approximate font size and background color for an optional cover patch. Adjust the font (including Noto Sans Myanmar), size, weight, color, alignment, auto-fit width, and X/Y anchor position.
+4. Use the nudge arrows, size buttons, duplicate, visibility, and reset-position controls to manage layers. Select **Pick text color** to sample text on the canvas, or choose **Brush** and **Pick brush color** for freehand retouching.
 5. Choose **Copy** to copy the edited PNG to the clipboard, or **Save** to download it. Both export at 2× resolution.
 6. Use **Undo** and **Reset edits** as needed. The theme and platform background have separate toggles.
 
@@ -23,4 +24,4 @@ Open `index.html` in a modern browser, or serve this folder with VS Code Live Se
 4. Select branch **main** and folder **/ (root)**, then click **Save**.
 5. Wait for the Pages deployment to finish; GitHub will show the published site URL in the Pages settings.
 
-The optional platform background checks `./image_f66726.jpg`, then `./bg.jpg`, and falls back to a gradient if neither file is present. Add either image to the repository root to use it. These relative paths also work for project GitHub Pages sites.
+The welcome screen and optional platform background use `./welcome-bg.jpg`, with `./image_f7cc07.jpg` as a fallback. Keep both image files in the repository root for GitHub Pages. These relative paths also work for project GitHub Pages sites.
