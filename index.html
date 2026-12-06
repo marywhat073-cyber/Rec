@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f6f8">
-  <title>Receipt Studio — Image editor</title>
+  <title>Canvas Studio — Image editor</title>
   <style>
     :root {
       color-scheme: light;
@@ -66,7 +66,7 @@
       background-image: linear-gradient(45deg, #e8e9ed 25%, transparent 25%), linear-gradient(-45deg, #e8e9ed 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e8e9ed 75%), linear-gradient(-45deg, transparent 75%, #e8e9ed 75%);
       background-size: 18px 18px; background-position: 0 0, 0 9px, 9px -9px, -9px 0;
     }
-    #receiptCanvas {
+    #imageCanvas {
       display: none; flex: none; max-width: none; background: white; box-shadow: 0 8px 26px #18202d26;
       touch-action: none;
     }
@@ -102,10 +102,11 @@
     .field { display: grid; min-width: 0; gap: 6px; }
     .field.full { grid-column: 1 / -1; }
     .field label { color: #5e6572; font-size: 11px; font-weight: 650; }
-    .field input:not([type="color"]), .field select {
+    .field input:not([type="color"]), .field select, .field textarea {
       width: 100%; min-width: 0; height: 36px; padding: 0 9px;
       border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: white; font-size: 12px;
     }
+    .field textarea { height: 72px; padding: 9px; resize: vertical; }
     .field input[type="color"] { width: 100%; height: 36px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: white; }
     .field input[type="range"] { width: 100%; accent-color: var(--accent); }
     .position-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -113,10 +114,8 @@
     .inline-label output { color: var(--muted); font-weight: 500; }
     .layer-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
     .hint { margin: 11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
-    .patch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .patch-grid .field { min-width: 0; }
-    .patch-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
-    .patch-actions .button { min-height: 34px; padding: 0 10px; font-size: 11px; }
+    .drawing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .drawing-grid .field { min-width: 0; }
     .notice { min-height: 16px; margin-top: 8px; color: #b83c4a; font-size: 11px; }
     .hidden { display: none !important; }
     #fileInput { display: none; }
@@ -153,38 +152,41 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">R</div>
-        <div><h1>Receipt Studio</h1><p>A private, in-browser receipt image editor</p></div>
+        <div class="brand-mark" aria-hidden="true">C</div>
+        <div><h1>Canvas Studio</h1><p>A simple image and mockup editor</p></div>
       </div>
       <div class="top-actions">
-        <label class="button upload-zone" for="fileInput" tabindex="0" role="button">＋ <span class="long-label">Upload image</span><input id="fileInput" type="file" accept="image/*"></label>
+        <label class="button upload-zone" for="fileInput" tabindex="0" role="button">＋ <span class="long-label">Open image</span><input id="fileInput" type="file" accept="image/*"></label>
+        <button class="button" id="undoButton" type="button" disabled aria-label="Undo last edit">↶ <span class="long-label">Undo</span></button>
+        <button class="button" id="resetEditsButton" type="button" disabled>Reset edits</button>
         <button class="button primary" id="exportButton" type="button" disabled>↓ <span class="long-label">Export PNG</span></button>
       </div>
     </header>
 
     <main class="workspace">
-      <section class="panel editor-panel" aria-label="Receipt canvas editor">
+      <section class="panel editor-panel" aria-label="Image canvas editor">
         <div class="toolbar">
           <div class="tool-group" role="group" aria-label="Canvas tools">
             <button class="button" id="selectTool" type="button" aria-pressed="true">↖ Select</button>
-            <button class="button" id="brushTool" type="button" aria-pressed="false">◉ Patch</button>
+            <button class="button" id="drawTool" type="button" aria-pressed="false">✎ Draw</button>
+            <button class="button" id="panTool" type="button" aria-pressed="false">✥ Pan</button>
           </div>
           <div class="tool-group zoom-controls" role="group" aria-label="Canvas zoom">
             <button class="button icon-button" id="zoomOut" type="button" aria-label="Zoom out" disabled>−</button>
             <span class="zoom-label" id="zoomLabel">100%</span>
             <button class="button icon-button" id="zoomIn" type="button" aria-label="Zoom in" disabled>＋</button>
             <span class="separator" aria-hidden="true"></span>
-            <button class="button" id="fitButton" type="button" disabled>Fit / Reset</button>
+            <button class="button" id="fitButton" type="button" disabled>Fit view</button>
           </div>
         </div>
         <div class="canvas-viewport" id="canvasViewport">
           <div class="empty-state" id="emptyState">
             <div class="empty-icon" aria-hidden="true">▧</div>
-            <h2>Start with a receipt image</h2>
-            <p>Choose a photo or scan from your device. Your image stays in this browser.</p>
+            <h2>Open an image to get started</h2>
+            <p>Choose an image from your device, then add text and freehand annotations. Your work stays in this browser.</p>
             <label class="button upload-zone" for="fileInput" tabindex="0" role="button">＋ Choose an image</label>
           </div>
-          <canvas id="receiptCanvas" aria-label="Editable receipt image"></canvas>
+          <canvas id="imageCanvas" aria-label="Editable image canvas"></canvas>
         </div>
         <div class="statusbar">
           <span class="status-indicator"><span class="status-dot" id="statusDot"></span><span id="statusText">No image loaded</span></span>
@@ -195,7 +197,7 @@
       <aside class="sidebar" aria-label="Editing controls">
         <section class="panel section">
           <div class="section-heading">
-            <div><span class="eyebrow">01 · Content</span><h2 style="margin-top:5px">Text layers</h2></div>
+            <div><span class="eyebrow">01 · Elements</span><h2 style="margin-top:5px">Text layers</h2></div>
             <button class="button icon-button" id="addLayerButton" type="button" aria-label="Add text layer">＋</button>
           </div>
           <div class="layer-list" id="layerList" aria-label="Text layers list"></div>
@@ -203,10 +205,10 @@
 
         <section class="panel section">
           <div class="section-heading">
-            <div><span class="eyebrow">02 · Appearance</span><h2 style="margin-top:5px">Selected layer</h2></div>
+            <div><span class="eyebrow">02 · Style</span><h2 style="margin-top:5px">Selected text</h2></div>
           </div>
-          <div id="layerEditor" class="fields">
-            <div class="field full"><label for="layerText">Text content</label><input id="layerText" type="text" autocomplete="off" disabled placeholder="Select or add a layer"></div>
+          <div class="fields">
+            <div class="field full"><label for="layerText">Text content</label><textarea id="layerText" disabled placeholder="Select or add a text layer"></textarea></div>
             <div class="field full"><label for="fontFamily">Font family</label>
               <select id="fontFamily" disabled>
                 <option value="Arial, sans-serif">Arial</option>
@@ -232,27 +234,22 @@
               </div>
             </div>
           </div>
-          <div class="layer-actions"><button class="button danger" id="deleteLayerButton" type="button" disabled>Delete layer</button></div>
-          <p class="hint">Drag text on the image to position it. X / Y are measured in original image pixels.</p>
+          <div class="layer-actions"><button class="button danger" id="deleteLayerButton" type="button" disabled>Delete text</button></div>
+          <p class="hint">Drag selected text on the image, or enter its exact X / Y position.</p>
         </section>
 
         <section class="panel section">
           <div class="section-heading">
-            <div><span class="eyebrow">03 · Retouch</span><h2 style="margin-top:5px">Patch brush</h2></div>
+            <div><span class="eyebrow">03 · Mark up</span><h2 style="margin-top:5px">Freehand drawing</h2></div>
           </div>
-          <div class="patch-grid">
-            <div class="field"><label for="brushColor">Patch color</label><input id="brushColor" type="color" value="#ffffff"></div>
+          <div class="drawing-grid">
+            <div class="field"><label for="brushColor">Stroke color</label><input id="brushColor" type="color" value="#5548e8"></div>
             <div class="field">
-              <label class="inline-label" for="brushSize"><span>Brush size</span><output id="brushSizeValue">24 px</output></label>
-              <input id="brushSize" type="range" min="2" max="160" step="1" value="24">
+              <label class="inline-label" for="brushSize"><span>Brush size</span><output id="brushSizeValue">8 px</output></label>
+              <input id="brushSize" type="range" min="1" max="120" step="1" value="8">
             </div>
           </div>
-          <div class="patch-actions">
-            <button class="button" id="sampleButton" type="button" disabled>◉ Sample color</button>
-            <button class="button" id="undoPatchButton" type="button" disabled>Undo patch</button>
-            <button class="button" id="clearPatchesButton" type="button" disabled>Clear patches</button>
-          </div>
-          <p class="hint">Choose Patch to paint, or sample a nearby paper color first. Patches sit above the image and below your text.</p>
+          <p class="hint">Choose Draw and sketch directly on the image. Choose Pan or hold Space to move around a zoomed image.</p>
           <div class="notice" id="notice" role="status" aria-live="polite"></div>
         </section>
       </aside>
@@ -264,43 +261,79 @@
       "use strict";
 
       const $ = (selector) => document.querySelector(selector);
-      const canvas = $("#receiptCanvas");
+      const canvas = $("#imageCanvas");
       const ctx = canvas.getContext("2d");
       const viewport = $("#canvasViewport");
       let image = new Image();
-      const state = {
-        loaded: false, zoom: 1, fitZoom: 1, tool: "select", sampleMode: false,
-        layers: [], selectedLayer: null, patches: [], activePatch: null,
-        draggingLayer: false, pointerStart: null, baseImageUrl: null
-      };
       const controls = {
         text: $("#layerText"), family: $("#fontFamily"), size: $("#fontSize"),
         weight: $("#fontWeight"), color: $("#textColor"), align: $("#textAlign"),
         x: $("#positionX"), y: $("#positionY")
       };
+      const state = {
+        loaded: false, zoom: 1, fitZoom: 1, tool: "select", spacePan: false,
+        layers: [], selectedLayer: null, strokes: [], activeStroke: null,
+        draggingLayer: false, panning: false, pointerStart: null,
+        imageUrl: null, history: [], editingControl: false
+      };
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
 
       function setNotice(message, isError) {
-        const notice = $("#notice");
-        notice.textContent = message;
-        notice.style.color = isError ? "#b83c4a" : "#35835d";
+        $("#notice").textContent = message;
+        $("#notice").style.color = isError ? "#b83c4a" : "#35835d";
       }
 
       function selectedLayer() {
         return state.layers.find((layer) => layer.id === state.selectedLayer) || null;
       }
 
-      function clamp(value, min, max) {
-        return Math.min(max, Math.max(min, value));
+      function updateHistoryControls() {
+        $("#undoButton").disabled = state.history.length === 0;
+        $("#resetEditsButton").disabled = !state.loaded || (!state.layers.length && !state.strokes.length);
       }
 
-      function setZoom(value) {
+      function checkpoint() {
+        state.history.push(JSON.stringify({
+          layers: state.layers,
+          strokes: state.strokes,
+          selectedLayer: state.selectedLayer
+        }));
+        if (state.history.length > 30) state.history.shift();
+        updateHistoryControls();
+      }
+
+      function undo() {
+        if (!state.history.length) return;
+        const previous = JSON.parse(state.history.pop());
+        state.layers = previous.layers;
+        state.strokes = previous.strokes;
+        state.selectedLayer = previous.selectedLayer;
+        updateLayerList();
+        syncLayerControls();
+        render();
+        updateHistoryControls();
+        setNotice("Last edit undone.", false);
+      }
+
+      function setZoom(value, preserveCenter) {
         if (!state.loaded) return;
-        const minimumZoom = Math.min(0.03, state.fitZoom);
-        const maximumZoom = Math.min(4, Math.max(0.03, state.fitZoom * 5));
-        state.zoom = clamp(value, minimumZoom, maximumZoom);
+        const oldWidth = Math.max(1, canvas.clientWidth);
+        const oldHeight = Math.max(1, canvas.clientHeight);
+        const centerX = (viewport.scrollLeft + viewport.clientWidth / 2) / oldWidth;
+        const centerY = (viewport.scrollTop + viewport.clientHeight / 2) / oldHeight;
+        state.zoom = clamp(value, Math.min(0.08, state.fitZoom), 4);
         canvas.style.width = `${Math.round(canvas.width * state.zoom)}px`;
         canvas.style.height = `${Math.round(canvas.height * state.zoom)}px`;
         $("#zoomLabel").textContent = `${Math.round((state.zoom / state.fitZoom) * 100)}%`;
+        requestAnimationFrame(() => {
+          if (preserveCenter) {
+            viewport.scrollLeft = centerX * canvas.clientWidth - viewport.clientWidth / 2;
+            viewport.scrollTop = centerY * canvas.clientHeight - viewport.clientHeight / 2;
+          }
+        });
       }
 
       function fitCanvas() {
@@ -308,37 +341,38 @@
         const availableWidth = Math.max(160, viewport.clientWidth - 52);
         const availableHeight = Math.max(160, viewport.clientHeight - 52);
         state.fitZoom = Math.min(availableWidth / canvas.width, availableHeight / canvas.height, 1);
-        setZoom(state.fitZoom);
-        viewport.scrollTop = 0;
-        viewport.scrollLeft = 0;
+        setZoom(state.fitZoom, false);
+        requestAnimationFrame(() => {
+          viewport.scrollTop = 0;
+          viewport.scrollLeft = 0;
+        });
       }
 
-      function roundedFontSize(value) {
-        const parsed = Number.parseInt(value, 10);
-        return clamp(Number.isFinite(parsed) ? parsed : 28, 6, 300);
+      function fontFor(layer) {
+        return `${layer.weight} ${layer.size}px ${layer.family}`;
       }
 
       function layerBounds(layer) {
         ctx.save();
-        ctx.font = `${layer.weight} ${layer.size}px ${layer.family}`;
+        ctx.font = fontFor(layer);
         ctx.textAlign = layer.align;
-        ctx.textBaseline = "top";
-        const metrics = ctx.measureText(layer.text || " ");
-        const width = metrics.width;
-        const left = layer.align === "center" ? layer.x - width / 2 : layer.align === "right" ? layer.x - width : layer.x;
-        const ascent = metrics.actualBoundingBoxAscent || layer.size * 0.8;
-        const descent = metrics.actualBoundingBoxDescent || layer.size * 0.2;
+        const lines = layer.text.split("\n");
+        const width = Math.max(0, ...lines.map((line) => ctx.measureText(line || " ").width));
+        const left = layer.align === "center" ? layer.x - width / 2
+          : layer.align === "right" ? layer.x - width : layer.x;
         ctx.restore();
-        return { left, top: layer.y, width, height: ascent + descent };
+        return { left, top: layer.y, width, height: Math.max(1, lines.length) * layer.size * 1.2 };
       }
 
       function drawLayer(layer, context, showSelection) {
         context.save();
-        context.font = `${layer.weight} ${layer.size}px ${layer.family}`;
+        context.font = fontFor(layer);
         context.fillStyle = layer.color;
         context.textAlign = layer.align;
         context.textBaseline = "top";
-        context.fillText(layer.text, layer.x, layer.y);
+        layer.text.split("\n").forEach((line, index) => {
+          context.fillText(line, layer.x, layer.y + index * layer.size * 1.2);
+        });
         if (showSelection && layer.id === state.selectedLayer && state.tool === "select") {
           const bounds = layerBounds(layer);
           const pad = Math.max(3, layer.size * 0.1);
@@ -350,20 +384,20 @@
         context.restore();
       }
 
-      function drawPatch(context, patch) {
-        if (!patch.points.length) return;
+      function drawStroke(context, stroke) {
+        if (!stroke.points.length) return;
         context.save();
-        context.strokeStyle = patch.color;
-        context.lineWidth = patch.size;
+        context.strokeStyle = stroke.color;
+        context.lineWidth = stroke.size;
         context.lineCap = "round";
         context.lineJoin = "round";
         context.beginPath();
-        context.moveTo(patch.points[0].x, patch.points[0].y);
-        for (let i = 1; i < patch.points.length; i += 1) {
-          context.lineTo(patch.points[i].x, patch.points[i].y);
+        context.moveTo(stroke.points[0].x, stroke.points[0].y);
+        for (let index = 1; index < stroke.points.length; index += 1) {
+          context.lineTo(stroke.points[index].x, stroke.points[index].y);
         }
-        if (patch.points.length === 1) {
-          context.lineTo(patch.points[0].x + 0.01, patch.points[0].y + 0.01);
+        if (stroke.points.length === 1) {
+          context.lineTo(stroke.points[0].x + 0.01, stroke.points[0].y + 0.01);
         }
         context.stroke();
         context.restore();
@@ -373,21 +407,21 @@
         if (!state.loaded) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        for (const patch of state.patches) drawPatch(ctx, patch);
-        for (const layer of state.layers) drawLayer(layer, ctx, true);
+        state.strokes.forEach((stroke) => drawStroke(ctx, stroke));
+        state.layers.forEach((layer) => drawLayer(layer, ctx, true));
       }
 
       function updateLayerList() {
         const list = $("#layerList");
         list.replaceChildren();
-        if (state.layers.length === 0) {
+        if (!state.layers.length) {
           const empty = document.createElement("div");
           empty.className = "empty-layers";
           empty.textContent = "No text layers yet. Add one to get started.";
           list.append(empty);
           return;
         }
-        for (const layer of [...state.layers].reverse()) {
+        [...state.layers].reverse().forEach((layer) => {
           const item = document.createElement("button");
           item.type = "button";
           item.className = `layer-item${layer.id === state.selectedLayer ? " active" : ""}`;
@@ -402,46 +436,51 @@
           name.textContent = layer.name;
           const preview = document.createElement("span");
           preview.className = "layer-preview";
-          preview.textContent = layer.text || "Empty text";
+          preview.textContent = layer.text.replace(/\s+/g, " ") || "Empty text";
           copy.append(name, preview);
           item.append(icon, copy);
           item.addEventListener("click", () => selectLayer(layer.id));
           list.append(item);
+        });
+      }
+
+      function syncLayerControls() {
+        const layer = selectedLayer();
+        Object.values(controls).forEach((control) => { control.disabled = !layer; });
+        $("#deleteLayerButton").disabled = !layer;
+        if (!layer) {
+          controls.text.value = "";
+          controls.x.value = "";
+          controls.y.value = "";
+          return;
         }
+        controls.text.value = layer.text;
+        controls.family.value = layer.family;
+        controls.size.value = layer.size;
+        controls.weight.value = layer.weight;
+        controls.color.value = layer.color;
+        controls.align.value = layer.align;
+        controls.x.value = Math.round(layer.x);
+        controls.y.value = Math.round(layer.y);
       }
 
       function selectLayer(id) {
         state.selectedLayer = id;
-        const layer = selectedLayer();
-        for (const control of Object.values(controls)) control.disabled = !layer;
-        $("#deleteLayerButton").disabled = !layer;
-        if (layer) {
-          controls.text.value = layer.text;
-          controls.family.value = layer.family;
-          controls.size.value = layer.size;
-          controls.weight.value = layer.weight;
-          controls.color.value = layer.color;
-          controls.align.value = layer.align;
-          controls.x.value = Math.round(layer.x);
-          controls.y.value = Math.round(layer.y);
-        } else {
-          controls.text.value = "";
-          controls.x.value = "";
-          controls.y.value = "";
-        }
         updateLayerList();
+        syncLayerControls();
         render();
       }
 
       function addLayer() {
         if (!state.loaded) {
-          setNotice("Upload an image before adding text.", true);
+          setNotice("Open an image before adding text.", true);
           return;
         }
-        const number = state.layers.length + 1;
+        checkpoint();
+        const index = state.layers.length + 1;
         const layer = {
-          id: `layer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          name: `Text ${number}`, text: "New text", x: Math.round(canvas.width / 2),
+          id: `text-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: `Text ${index}`, text: "New text", x: Math.round(canvas.width / 2),
           y: Math.round(canvas.height / 2), size: Math.max(12, Math.round(canvas.width / 24)),
           family: "Arial, sans-serif", weight: "400", color: "#20242c", align: "center"
         };
@@ -454,19 +493,19 @@
       function updateFromControl(property, value) {
         const layer = selectedLayer();
         if (!layer) return;
-        if (property === "size") value = roundedFontSize(value);
+        if (property === "size") {
+          const parsed = Number.parseInt(value, 10);
+          value = clamp(Number.isFinite(parsed) ? parsed : 28, 6, 300);
+        }
         if (property === "x") value = clamp(Number(value) || 0, 0, canvas.width);
         if (property === "y") value = clamp(Number(value) || 0, 0, canvas.height);
         layer[property] = value;
-        if (property === "text" && layer.name.startsWith("Text ")) {
-          const firstWord = value.trim().split(/\s+/)[0];
-          if (firstWord) layer.name = firstWord.slice(0, 24);
-        }
         if (property === "x") controls.x.value = Math.round(value);
         if (property === "y") controls.y.value = Math.round(value);
         if (property === "size") controls.size.value = value;
         updateLayerList();
         render();
+        updateHistoryControls();
       }
 
       function canvasPoint(event) {
@@ -478,8 +517,8 @@
       }
 
       function layerAt(point) {
-        for (let i = state.layers.length - 1; i >= 0; i -= 1) {
-          const layer = state.layers[i];
+        for (let index = state.layers.length - 1; index >= 0; index -= 1) {
+          const layer = state.layers[index];
           const bounds = layerBounds(layer);
           const pad = Math.max(5, layer.size * 0.12);
           if (point.x >= bounds.left - pad && point.x <= bounds.left + bounds.width + pad &&
@@ -490,16 +529,23 @@
 
       function setTool(tool) {
         state.tool = tool;
-        if (tool !== "select") state.sampleMode = false;
         $("#selectTool").setAttribute("aria-pressed", String(tool === "select"));
-        $("#brushTool").setAttribute("aria-pressed", String(tool === "brush"));
-        canvas.style.cursor = tool === "brush" ? "crosshair" : state.sampleMode ? "copy" : "default";
+        $("#drawTool").setAttribute("aria-pressed", String(tool === "draw"));
+        $("#panTool").setAttribute("aria-pressed", String(tool === "pan"));
+        canvas.style.cursor = tool === "draw" ? "crosshair" : tool === "pan" ? "grab" : "default";
         render();
+      }
+
+      function undoControlEdit() {
+        if (!state.editingControl) {
+          checkpoint();
+          state.editingControl = true;
+        }
       }
 
       async function loadImage(file) {
         if (!file || !file.type.startsWith("image/")) {
-          setNotice("Please choose a valid image file.", true);
+          setNotice("Choose a supported image file.", true);
           return;
         }
         const url = URL.createObjectURL(file);
@@ -510,30 +556,29 @@
             loadedImage.onerror = () => reject(new Error("This image could not be decoded."));
             loadedImage.src = url;
           });
-          if (state.baseImageUrl) URL.revokeObjectURL(state.baseImageUrl);
-          state.baseImageUrl = url;
+          if (state.imageUrl) URL.revokeObjectURL(state.imageUrl);
+          state.imageUrl = url;
           image = loadedImage;
           canvas.width = loadedImage.naturalWidth;
           canvas.height = loadedImage.naturalHeight;
-          state.layers = [];
-          state.patches = [];
-          state.activePatch = null;
           state.loaded = true;
+          state.layers = [];
+          state.strokes = [];
+          state.history = [];
           state.selectedLayer = null;
+          state.activeStroke = null;
           canvas.style.display = "block";
           $("#emptyState").classList.add("hidden");
           $("#exportButton").disabled = false;
           $("#fitButton").disabled = false;
           $("#zoomIn").disabled = false;
           $("#zoomOut").disabled = false;
-          $("#sampleButton").disabled = false;
           $("#statusDot").classList.add("ready");
           $("#statusText").textContent = file.name;
           $("#imageDimensions").textContent = `${canvas.width.toLocaleString()} × ${canvas.height.toLocaleString()} px · PNG export · 2×`;
           selectLayer(null);
-          $("#undoPatchButton").disabled = true;
-          $("#clearPatchesButton").disabled = true;
           setTool("select");
+          updateHistoryControls();
           requestAnimationFrame(fitCanvas);
           setNotice("", false);
         } catch (error) {
@@ -544,29 +589,46 @@
         }
       }
 
+      function resetEdits() {
+        if (!state.loaded || (!state.layers.length && !state.strokes.length)) return;
+        checkpoint();
+        state.layers = [];
+        state.strokes = [];
+        state.selectedLayer = null;
+        updateLayerList();
+        syncLayerControls();
+        render();
+        updateHistoryControls();
+        setNotice("Text and drawing edits cleared. Undo can restore them.", false);
+      }
+
       function exportPng() {
         if (!state.loaded) return;
-        const scale = 2;
-        const output = document.createElement("canvas");
-        output.width = canvas.width * scale;
-        output.height = canvas.height * scale;
-        const outputContext = output.getContext("2d");
-        outputContext.scale(scale, scale);
-        outputContext.drawImage(image, 0, 0, canvas.width, canvas.height);
-        for (const patch of state.patches) drawPatch(outputContext, patch);
-        for (const layer of state.layers) drawLayer(layer, outputContext, false);
-        output.toBlob((blob) => {
-          if (!blob) {
-            setNotice("PNG export failed. Try an image with smaller dimensions.", true);
-            return;
-          }
-          const link = document.createElement("a");
-          link.href = URL.createObjectURL(blob);
-          link.download = "edited-receipt.png";
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-          setNotice("High-resolution PNG downloaded.", false);
-        }, "image/png");
+        try {
+          const scale = 2;
+          const output = document.createElement("canvas");
+          output.width = canvas.width * scale;
+          output.height = canvas.height * scale;
+          const outputContext = output.getContext("2d");
+          outputContext.scale(scale, scale);
+          outputContext.drawImage(image, 0, 0, canvas.width, canvas.height);
+          state.strokes.forEach((stroke) => drawStroke(outputContext, stroke));
+          state.layers.forEach((layer) => drawLayer(layer, outputContext, false));
+          output.toBlob((blob) => {
+            if (!blob) {
+              setNotice("PNG export failed. Try an image with smaller dimensions.", true);
+              return;
+            }
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "canvas-studio.png";
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            setNotice("High-resolution PNG downloaded.", false);
+          }, "image/png");
+        } catch (error) {
+          setNotice(error.message || "PNG export failed.", true);
+        }
       }
 
       $("#fileInput").addEventListener("change", (event) => loadImage(event.target.files[0]));
@@ -579,81 +641,83 @@
         });
       });
       $("#exportButton").addEventListener("click", exportPng);
+      $("#undoButton").addEventListener("click", undo);
+      $("#resetEditsButton").addEventListener("click", resetEdits);
       $("#addLayerButton").addEventListener("click", addLayer);
       $("#deleteLayerButton").addEventListener("click", () => {
         if (!state.selectedLayer) return;
+        checkpoint();
         state.layers = state.layers.filter((layer) => layer.id !== state.selectedLayer);
         selectLayer(state.layers.length ? state.layers[state.layers.length - 1].id : null);
       });
       $("#selectTool").addEventListener("click", () => setTool("select"));
-      $("#brushTool").addEventListener("click", () => setTool("brush"));
-      $("#zoomIn").addEventListener("click", () => setZoom(state.zoom * 1.2));
-      $("#zoomOut").addEventListener("click", () => setZoom(state.zoom / 1.2));
+      $("#drawTool").addEventListener("click", () => setTool("draw"));
+      $("#panTool").addEventListener("click", () => setTool("pan"));
+      $("#zoomIn").addEventListener("click", () => setZoom(state.zoom * 1.15, true));
+      $("#zoomOut").addEventListener("click", () => setZoom(state.zoom / 1.15, true));
       $("#fitButton").addEventListener("click", fitCanvas);
       $("#brushSize").addEventListener("input", (event) => {
         $("#brushSizeValue").textContent = `${event.target.value} px`;
       });
-      $("#sampleButton").addEventListener("click", () => {
-        if (!state.loaded) return;
-        state.sampleMode = !state.sampleMode;
-        if (state.sampleMode) {
-          state.tool = "select";
-          $("#selectTool").setAttribute("aria-pressed", "true");
-          $("#brushTool").setAttribute("aria-pressed", "false");
-        }
-        canvas.style.cursor = state.sampleMode ? "copy" : "default";
-        $("#sampleButton").textContent = state.sampleMode ? "Click image to sample…" : "◉ Sample color";
-      });
-      $("#undoPatchButton").addEventListener("click", () => {
-        state.patches.pop();
-        $("#undoPatchButton").disabled = state.patches.length === 0;
-        $("#clearPatchesButton").disabled = state.patches.length === 0;
-        render();
-      });
-      $("#clearPatchesButton").addEventListener("click", () => {
-        state.patches = [];
-        $("#undoPatchButton").disabled = true;
-        $("#clearPatchesButton").disabled = true;
-        render();
-      });
 
-      controls.text.addEventListener("input", (event) => updateFromControl("text", event.target.value));
-      controls.family.addEventListener("change", (event) => updateFromControl("family", event.target.value));
-      controls.size.addEventListener("input", (event) => updateFromControl("size", event.target.value));
-      controls.weight.addEventListener("change", (event) => updateFromControl("weight", event.target.value));
-      controls.color.addEventListener("input", (event) => updateFromControl("color", event.target.value));
-      controls.align.addEventListener("change", (event) => updateFromControl("align", event.target.value));
-      controls.x.addEventListener("input", (event) => updateFromControl("x", event.target.value));
-      controls.y.addEventListener("input", (event) => updateFromControl("y", event.target.value));
+      controls.text.addEventListener("input", (event) => {
+        undoControlEdit();
+        updateFromControl("text", event.target.value);
+      });
+      controls.size.addEventListener("input", (event) => {
+        undoControlEdit();
+        updateFromControl("size", event.target.value);
+      });
+      controls.color.addEventListener("input", (event) => {
+        undoControlEdit();
+        updateFromControl("color", event.target.value);
+      });
+      controls.x.addEventListener("input", (event) => {
+        undoControlEdit();
+        updateFromControl("x", event.target.value);
+      });
+      controls.y.addEventListener("input", (event) => {
+        undoControlEdit();
+        updateFromControl("y", event.target.value);
+      });
+      [controls.text, controls.size, controls.color, controls.x, controls.y].forEach((control) => {
+        control.addEventListener("blur", () => { state.editingControl = false; });
+      });
+      [[controls.family, "family"], [controls.weight, "weight"], [controls.align, "align"]].forEach(([control, property]) => {
+        control.addEventListener("change", (event) => {
+          checkpoint();
+          updateFromControl(property, event.target.value);
+        });
+      });
 
       canvas.addEventListener("pointerdown", (event) => {
         if (!state.loaded) return;
         event.preventDefault();
-        const point = canvasPoint(event);
         canvas.setPointerCapture(event.pointerId);
-        if (state.sampleMode) {
-          try {
-            const pixel = ctx.getImageData(Math.round(point.x), Math.round(point.y), 1, 1).data;
-            $("#brushColor").value = `#${[pixel[0], pixel[1], pixel[2]].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
-            state.sampleMode = false;
-            $("#sampleButton").textContent = "◉ Sample color";
-            canvas.style.cursor = "default";
-            setNotice("Patch color sampled from the image.", false);
-          } catch (error) {
-            setNotice("Unable to sample a color from this image.", true);
-          }
+        if (state.tool === "pan" || state.spacePan) {
+          state.panning = true;
+          state.pointerStart = {
+            clientX: event.clientX, clientY: event.clientY,
+            scrollLeft: viewport.scrollLeft, scrollTop: viewport.scrollTop
+          };
+          canvas.style.cursor = "grabbing";
           return;
         }
-        if (state.tool === "brush") {
-          state.activePatch = { color: $("#brushColor").value, size: Number($("#brushSize").value), points: [point] };
-          state.patches.push(state.activePatch);
-          $("#undoPatchButton").disabled = false;
-          $("#clearPatchesButton").disabled = false;
+        const point = canvasPoint(event);
+        if (state.tool === "draw") {
+          checkpoint();
+          state.activeStroke = {
+            color: $("#brushColor").value,
+            size: Number($("#brushSize").value),
+            points: [point]
+          };
+          state.strokes.push(state.activeStroke);
           render();
           return;
         }
         const hit = layerAt(point);
         if (hit) {
+          checkpoint();
           selectLayer(hit.id);
           state.draggingLayer = true;
           state.pointerStart = { x: point.x - hit.x, y: point.y - hit.y };
@@ -664,9 +728,14 @@
 
       canvas.addEventListener("pointermove", (event) => {
         if (!state.loaded) return;
+        if (state.panning && state.pointerStart) {
+          viewport.scrollLeft = state.pointerStart.scrollLeft - (event.clientX - state.pointerStart.clientX);
+          viewport.scrollTop = state.pointerStart.scrollTop - (event.clientY - state.pointerStart.clientY);
+          return;
+        }
         const point = canvasPoint(event);
-        if (state.activePatch) {
-          state.activePatch.points.push(point);
+        if (state.activeStroke) {
+          state.activeStroke.points.push(point);
           render();
         } else if (state.draggingLayer) {
           const layer = selectedLayer();
@@ -676,19 +745,50 @@
           controls.x.value = Math.round(layer.x);
           controls.y.value = Math.round(layer.y);
           render();
-        } else if (state.tool === "select" && !state.sampleMode) {
+        } else if (state.tool === "select") {
           canvas.style.cursor = layerAt(point) ? "move" : "default";
         }
       });
 
       function endPointer() {
-        state.activePatch = null;
+        state.activeStroke = null;
         state.draggingLayer = false;
+        state.panning = false;
         state.pointerStart = null;
+        if (state.tool === "pan") canvas.style.cursor = "grab";
       }
       canvas.addEventListener("pointerup", endPointer);
       canvas.addEventListener("pointercancel", endPointer);
       canvas.addEventListener("lostpointercapture", endPointer);
+
+      viewport.addEventListener("wheel", (event) => {
+        if (!state.loaded || (!event.ctrlKey && !event.metaKey)) return;
+        event.preventDefault();
+        setZoom(state.zoom * Math.exp(-event.deltaY * 0.002), true);
+      }, { passive: false });
+
+      window.addEventListener("keydown", (event) => {
+        const target = event.target;
+        const isEditing = target instanceof HTMLElement &&
+          (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+        if (event.code === "Space" && !isEditing) {
+          event.preventDefault();
+          state.spacePan = true;
+          if (state.loaded && state.tool === "select") canvas.style.cursor = "grab";
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !isEditing) {
+          event.preventDefault();
+          undo();
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key === "0") fitCanvas();
+        if (event.key === "Escape") selectLayer(null);
+      });
+      window.addEventListener("keyup", (event) => {
+        if (event.code === "Space") {
+          state.spacePan = false;
+          if (state.loaded && state.tool === "select") canvas.style.cursor = "default";
+        }
+      });
       window.addEventListener("resize", () => {
         if (state.loaded && Math.abs(state.zoom - state.fitZoom) < 0.001) fitCanvas();
       });
