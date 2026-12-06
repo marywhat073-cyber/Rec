@@ -18,10 +18,32 @@
       --line: #e6e8ed;
       --accent: #5548e8;
       --accent-light: #eeedff;
+      --panel: #ffffff;
+      --control: #ffffff;
+      --soft: #f7f8fa;
+      --label: #5e6572;
     }
 
     * { box-sizing: border-box; }
-    body { margin: 0; min-width: 320px; min-height: 100vh; }
+    html { min-height: 100%; background: #e8ebf3; }
+    body {
+      position: relative; isolation: isolate; margin: 0; min-width: 320px; min-height: 100vh;
+      background: transparent;
+    }
+    body::before {
+      position: fixed; z-index: -1; inset: 0; content: "";
+      background-image: linear-gradient(#f5f6f8b8, #f5f6f8b8), url("./image_f66726.jpg"), url("./bg.jpg"), linear-gradient(135deg, #f8f9fc, #e8ebf3);
+      background-size: cover; background-position: center; background-attachment: fixed;
+    }
+    body.background-hidden::before { display: none; }
+    body.dark {
+      color-scheme: dark; color: #e7eaf0; background: transparent;
+      --ink: #e7eaf0; --muted: #a0a9ba; --line: #394153; --accent: #9a91ff;
+      --accent-light: #34304f; --panel: #242a37; --control: #1b202b; --soft: #2b3241; --label: #b7bfcd;
+    }
+    body.dark::before {
+      background-image: linear-gradient(#10131ac9, #10131ac9), url("./image_f66726.jpg"), url("./bg.jpg"), linear-gradient(135deg, #151923, #202636);
+    }
     button, input, select { font: inherit; }
     button { cursor: pointer; }
     button:focus-visible, input:focus-visible, select:focus-visible, .upload-zone:focus-visible {
@@ -43,7 +65,7 @@
     .button {
       display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 8px;
       padding: 0 13px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink);
-      background: white; font-size: 13px; font-weight: 600; transition: background .15s, border-color .15s, transform .15s;
+      background: var(--control); font-size: 13px; font-weight: 600; transition: background .15s, border-color .15s, transform .15s;
     }
     .button:hover { border-color: #c9cbd4; background: #fafaff; }
     .button:active { transform: translateY(1px); }
@@ -54,7 +76,7 @@
     .button.danger { color: #b83c4a; }
 
     .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
-    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: 0 4px 18px #20242c08; }
+    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 4px 18px #20242c08; }
     .editor-panel { min-width: 0; }
     .toolbar { min-height: 58px; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); }
     .tool-group { display: flex; align-items: center; gap: 7px; }
@@ -87,12 +109,12 @@
     .layer-list { display: grid; gap: 6px; max-height: 220px; overflow: auto; }
     .layer-item {
       display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px;
-      border: 1px solid transparent; border-radius: 9px; color: var(--ink); background: #f7f8fa;
+      border: 1px solid transparent; border-radius: 9px; color: var(--ink); background: var(--soft);
       text-align: left; cursor: pointer;
     }
     .layer-item:hover { background: #f0f0ff; }
     .layer-item.active { border-color: #d7d4ff; background: var(--accent-light); }
-    .layer-icon { display: grid; width: 30px; height: 30px; flex: none; place-items: center; border-radius: 8px; color: var(--accent); background: white; font-size: 12px; font-weight: 800; }
+    .layer-icon { display: grid; width: 30px; height: 30px; flex: none; place-items: center; border-radius: 8px; color: var(--accent); background: var(--panel); font-size: 12px; font-weight: 800; }
     .layer-copy { min-width: 0; flex: 1; }
     .layer-name, .layer-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .layer-name { font-size: 12px; font-weight: 650; }
@@ -101,13 +123,13 @@
     .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 10px; }
     .field { display: grid; min-width: 0; gap: 6px; }
     .field.full { grid-column: 1 / -1; }
-    .field label { color: #5e6572; font-size: 11px; font-weight: 650; }
+    .field label { color: var(--label); font-size: 11px; font-weight: 650; }
     .field input:not([type="color"]), .field select, .field textarea {
       width: 100%; min-width: 0; height: 36px; padding: 0 9px;
-      border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: white; font-size: 12px;
+      border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--control); font-size: 12px;
     }
     .field textarea { height: 72px; padding: 9px; resize: vertical; }
-    .field input[type="color"] { width: 100%; height: 36px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+    .field input[type="color"] { width: 100%; height: 36px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--control); }
     .field input[type="range"] { width: 100%; accent-color: var(--accent); }
     .position-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .inline-label { display: flex; justify-content: space-between; gap: 8px; }
@@ -118,6 +140,9 @@
     .drawing-grid .field { min-width: 0; }
     .notice { min-height: 16px; margin-top: 8px; color: #b83c4a; font-size: 11px; }
     .hidden { display: none !important; }
+    body.dark .canvas-viewport { background-color: #222938; background-image: linear-gradient(45deg, #2d3443 25%, transparent 25%), linear-gradient(-45deg, #2d3443 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #2d3443 75%), linear-gradient(-45deg, transparent 75%, #2d3443 75%); }
+    body.dark .empty-icon, body.dark .button:hover { background: var(--soft); }
+    body.dark .layer-item:hover { background: #35334c; }
     #fileInput { display: none; }
     .upload-zone { display: inline-flex; }
 
@@ -159,7 +184,8 @@
         <label class="button upload-zone" for="fileInput" tabindex="0" role="button">＋ <span class="long-label">Open image</span><input id="fileInput" type="file" accept="image/*"></label>
         <button class="button" id="undoButton" type="button" disabled aria-label="Undo last edit">↶ <span class="long-label">Undo</span></button>
         <button class="button" id="resetEditsButton" type="button" disabled>Reset edits</button>
-        <button class="button primary" id="exportButton" type="button" disabled>↓ <span class="long-label">Export PNG</span></button>
+        <button class="button" id="themeButton" type="button" aria-pressed="false">☾ <span class="long-label">Dark mode</span></button>
+        <button class="button" id="backgroundButton" type="button" aria-pressed="true">▧ <span class="long-label">Hide background</span></button>
       </div>
     </header>
 
@@ -168,7 +194,7 @@
         <div class="toolbar">
           <div class="tool-group" role="group" aria-label="Canvas tools">
             <button class="button" id="selectTool" type="button" aria-pressed="true">↖ Select</button>
-            <button class="button" id="drawTool" type="button" aria-pressed="false">✎ Draw</button>
+            <button class="button" id="drawTool" type="button" aria-pressed="false">✎ Brush</button>
             <button class="button" id="panTool" type="button" aria-pressed="false">✥ Pan</button>
           </div>
           <div class="tool-group zoom-controls" role="group" aria-label="Canvas zoom">
@@ -176,7 +202,7 @@
             <span class="zoom-label" id="zoomLabel">100%</span>
             <button class="button icon-button" id="zoomIn" type="button" aria-label="Zoom in" disabled>＋</button>
             <span class="separator" aria-hidden="true"></span>
-            <button class="button" id="fitButton" type="button" disabled>Fit view</button>
+            <button class="button" id="fitButton" type="button" disabled>Fit / Reset view</button>
           </div>
         </div>
         <div class="canvas-viewport" id="canvasViewport">
@@ -190,7 +216,7 @@
         </div>
         <div class="statusbar">
           <span class="status-indicator"><span class="status-dot" id="statusDot"></span><span id="statusText">No image loaded</span></span>
-          <span id="imageDimensions">PNG export · 2× resolution</span>
+          <span id="imageDimensions">PNG export</span>
         </div>
       </section>
 
@@ -217,6 +243,7 @@
                 <option value="'Courier New', monospace">Courier New</option>
                 <option value="Verdana, sans-serif">Verdana</option>
                 <option value="system-ui, sans-serif">System UI</option>
+                <option value="'Noto Sans Myanmar', 'Myanmar Text', sans-serif">Noto Sans Myanmar</option>
               </select>
             </div>
             <div class="field"><label for="fontSize">Font size (px)</label><input id="fontSize" type="number" min="6" max="300" step="1" value="28" disabled></div>
@@ -243,13 +270,18 @@
             <div><span class="eyebrow">03 · Mark up</span><h2 style="margin-top:5px">Freehand drawing</h2></div>
           </div>
           <div class="drawing-grid">
-            <div class="field"><label for="brushColor">Stroke color</label><input id="brushColor" type="color" value="#5548e8"></div>
+            <div class="field"><label for="brushColor">Brush color</label><input id="brushColor" type="color" value="#5548e8"></div>
             <div class="field">
               <label class="inline-label" for="brushSize"><span>Brush size</span><output id="brushSizeValue">8 px</output></label>
               <input id="brushSize" type="range" min="1" max="120" step="1" value="8">
             </div>
           </div>
-          <p class="hint">Choose Draw and sketch directly on the image. Choose Pan or hold Space to move around a zoomed image.</p>
+          <div class="layer-actions"><button class="button" id="sampleColorButton" type="button" aria-pressed="false" disabled>◎ Pick canvas color</button></div>
+          <div class="layer-actions" style="gap:8px">
+            <button class="button" id="copyButton" type="button" disabled>Copy</button>
+            <button class="button primary" id="saveButton" type="button" disabled>Save</button>
+          </div>
+          <p class="hint">Choose Brush to retouch with color and size, or pick a color from the canvas. Choose Pan or hold Space to move around a zoomed image.</p>
           <div class="notice" id="notice" role="status" aria-live="polite"></div>
         </section>
       </aside>
@@ -274,7 +306,7 @@
         loaded: false, zoom: 1, fitZoom: 1, tool: "select", spacePan: false,
         layers: [], selectedLayer: null, strokes: [], activeStroke: null,
         draggingLayer: false, panning: false, pointerStart: null,
-        imageUrl: null, history: [], editingControl: false
+        imageUrl: null, history: [], editingControl: false, previousTool: "select"
       };
 
       function clamp(value, min, max) {
@@ -478,11 +510,17 @@
         }
         checkpoint();
         const index = state.layers.length + 1;
+        const source = selectedLayer();
         const layer = {
           id: `text-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          name: `Text ${index}`, text: "New text", x: Math.round(canvas.width / 2),
-          y: Math.round(canvas.height / 2), size: Math.max(12, Math.round(canvas.width / 24)),
-          family: "Arial, sans-serif", weight: "400", color: "#20242c", align: "center"
+          name: `Text ${index}`, text: "New text",
+          x: source ? source.x : Math.round(canvas.width / 2),
+          y: source ? source.y : Math.round(canvas.height / 2),
+          size: source ? source.size : Math.max(12, Math.round(canvas.width / 24)),
+          family: source ? source.family : "Arial, sans-serif",
+          weight: source ? source.weight : "400",
+          color: source ? source.color : "#20242c",
+          align: source ? source.align : "center"
         };
         state.layers.push(layer);
         selectLayer(layer.id);
@@ -528,11 +566,14 @@
       }
 
       function setTool(tool) {
+        if (tool === "eyedropper" && state.tool !== "eyedropper") state.previousTool = state.tool;
+        if (tool !== "eyedropper") state.previousTool = tool;
         state.tool = tool;
         $("#selectTool").setAttribute("aria-pressed", String(tool === "select"));
         $("#drawTool").setAttribute("aria-pressed", String(tool === "draw"));
         $("#panTool").setAttribute("aria-pressed", String(tool === "pan"));
-        canvas.style.cursor = tool === "draw" ? "crosshair" : tool === "pan" ? "grab" : "default";
+        $("#sampleColorButton").setAttribute("aria-pressed", String(tool === "eyedropper"));
+        canvas.style.cursor = tool === "draw" || tool === "eyedropper" ? "crosshair" : tool === "pan" ? "grab" : "default";
         render();
       }
 
@@ -569,7 +610,9 @@
           state.activeStroke = null;
           canvas.style.display = "block";
           $("#emptyState").classList.add("hidden");
-          $("#exportButton").disabled = false;
+          $("#saveButton").disabled = false;
+          $("#copyButton").disabled = false;
+          $("#sampleColorButton").disabled = false;
           $("#fitButton").disabled = false;
           $("#zoomIn").disabled = false;
           $("#zoomOut").disabled = false;
@@ -602,33 +645,70 @@
         setNotice("Text and drawing edits cleared. Undo can restore them.", false);
       }
 
-      function exportPng() {
-        if (!state.loaded) return;
-        try {
-          const scale = 2;
+      function createExportBlob() {
+        return new Promise((resolve, reject) => {
+          if (!state.loaded) {
+            reject(new Error("Open an image before exporting."));
+            return;
+          }
           const output = document.createElement("canvas");
-          output.width = canvas.width * scale;
-          output.height = canvas.height * scale;
+          output.width = canvas.width * 2;
+          output.height = canvas.height * 2;
           const outputContext = output.getContext("2d");
-          outputContext.scale(scale, scale);
+          if (!outputContext) {
+            reject(new Error("PNG export is unavailable in this browser."));
+            return;
+          }
+          outputContext.scale(2, 2);
           outputContext.drawImage(image, 0, 0, canvas.width, canvas.height);
           state.strokes.forEach((stroke) => drawStroke(outputContext, stroke));
           state.layers.forEach((layer) => drawLayer(layer, outputContext, false));
           output.toBlob((blob) => {
-            if (!blob) {
-              setNotice("PNG export failed. Try an image with smaller dimensions.", true);
-              return;
-            }
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = "canvas-studio.png";
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-            setNotice("High-resolution PNG downloaded.", false);
+            if (blob) resolve(blob);
+            else reject(new Error("PNG export failed. Try an image with smaller dimensions."));
           }, "image/png");
+        });
+      }
+
+      async function savePng() {
+        try {
+          const blob = await createExportBlob();
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "canvas-studio.png";
+          link.hidden = true;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          setNotice("High-resolution PNG saved.", false);
         } catch (error) {
-          setNotice(error.message || "PNG export failed.", true);
+          setNotice(error.message || "PNG save failed.", true);
         }
+      }
+
+      async function copyPng() {
+        if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
+          setNotice("Image clipboard copying is not supported here. Use Save instead.", true);
+          return;
+        }
+        try {
+          const blob = await createExportBlob();
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          setNotice("PNG copied to the clipboard.", false);
+        } catch (error) {
+          setNotice(error.message || "Could not copy the image. Try Save instead.", true);
+        }
+      }
+
+      function pickCanvasColor(point) {
+        const x = clamp(Math.floor(point.x), 0, canvas.width - 1);
+        const y = clamp(Math.floor(point.y), 0, canvas.height - 1);
+        const pixel = ctx.getImageData(x, y, 1, 1).data;
+        $("#brushColor").value = `#${[pixel[0], pixel[1], pixel[2]].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+        setTool(state.previousTool === "eyedropper" ? "select" : state.previousTool);
+        setNotice("Brush color sampled from the canvas.", false);
       }
 
       $("#fileInput").addEventListener("change", (event) => loadImage(event.target.files[0]));
@@ -640,7 +720,22 @@
           }
         });
       });
-      $("#exportButton").addEventListener("click", exportPng);
+      $("#saveButton").addEventListener("click", savePng);
+      $("#copyButton").addEventListener("click", copyPng);
+      $("#themeButton").addEventListener("click", () => {
+        const dark = document.body.classList.toggle("dark");
+        $("#themeButton").setAttribute("aria-pressed", String(dark));
+        $("#themeButton").innerHTML = `${dark ? "☀" : "☾"} <span class="long-label">${dark ? "Light mode" : "Dark mode"}</span>`;
+      });
+      $("#backgroundButton").addEventListener("click", () => {
+        const hidden = document.body.classList.toggle("background-hidden");
+        $("#backgroundButton").setAttribute("aria-pressed", String(!hidden));
+        $("#backgroundButton").innerHTML = `▧ <span class="long-label">${hidden ? "Show background" : "Hide background"}</span>`;
+      });
+      $("#sampleColorButton").addEventListener("click", () => {
+        if (!state.loaded) return;
+        setTool(state.tool === "eyedropper" ? state.previousTool : "eyedropper");
+      });
       $("#undoButton").addEventListener("click", undo);
       $("#resetEditsButton").addEventListener("click", resetEdits);
       $("#addLayerButton").addEventListener("click", addLayer);
@@ -704,6 +799,10 @@
           return;
         }
         const point = canvasPoint(event);
+        if (state.tool === "eyedropper") {
+          pickCanvasColor(point);
+          return;
+        }
         if (state.tool === "draw") {
           checkpoint();
           state.activeStroke = {

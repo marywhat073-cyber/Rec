@@ -1,19 +1,26 @@
 # Canvas Studio
 
-A lightweight, single-file image and mockup editor that runs entirely in your browser. Upload an image, add styled text, draw freehand annotations, pan and zoom around the canvas, then download a high-resolution PNG.
+A single-file image editor that runs in your browser. Images and edits stay on your device.
 
-## Run it
+## Run locally
 
-Open `index.html` directly in a modern browser, or serve this folder with the VS Code Live Server extension.
+Open `index.html` in a modern browser, or serve this folder with VS Code Live Server.
 
-## Use it
+## Edit an image
 
-1. Choose an image from your device or drag it onto the canvas.
-2. Add text layers and edit their content, font, size, weight, color, alignment, and X/Y position.
-3. Drag text directly on the canvas to position it.
-4. Choose **Draw** to add freehand annotations; set the stroke color and size in the sidebar.
-5. Choose **Pan** or hold Space and drag to move around a zoomed image. Use Ctrl/Command + mouse wheel or the zoom buttons to zoom.
-6. Use **Fit view** to return to a fitted view. **Undo** reverses the last edit; **Reset edits** clears text and drawings while keeping the original image.
-7. Choose **Export PNG** to download a 2×-resolution image.
+1. Select **Open image** or drop an image onto the canvas.
+2. Use **Fit / Reset view** and the zoom controls to manage the canvas view.
+3. Add text layers. Edit text, font (including Noto Sans Myanmar), size, weight, color, alignment, and X/Y anchor position. Drag a selected layer on the canvas; new layers inherit the selected layer's style and position.
+4. Choose **Brush** to draw or retouch. Set the brush color and size, or select **Pick canvas color** and sample a pixel from the image.
+5. Choose **Copy** to copy the edited PNG to the clipboard, or **Save** to download it. Both export at 2× resolution.
+6. Use **Undo** and **Reset edits** as needed. The theme and platform background have separate toggles.
 
-Images are processed locally in the browser; this app does not upload or store them.
+## Publish with GitHub Pages
+
+1. Push `index.html` and `README.md` to the repository's `main` branch.
+2. In GitHub, open **Settings → Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**.
+4. Select branch **main** and folder **/ (root)**, then click **Save**.
+5. Wait for the Pages deployment to finish; GitHub will show the published site URL in the Pages settings.
+
+The optional platform background checks `./image_f66726.jpg`, then `./bg.jpg`, and falls back to a gradient if neither file is present. Add either image to the repository root to use it. These relative paths also work for project GitHub Pages sites.
