@@ -14,7 +14,8 @@ The welcome gate is a client-side convenience only; it is not authentication for
 3. Click an image spot to add text, or click an existing layer to quick-edit it. New text layers sample an approximate font size and background color for an optional cover patch. Adjust the font (including Noto Sans Myanmar), size, weight, color, alignment, auto-fit width, and X/Y anchor position.
 4. Use the nudge arrows, size buttons, duplicate, visibility, and reset-position controls to manage layers. Select **Pick text color** to sample text on the canvas, or choose **Brush** and **Pick brush color** for freehand retouching.
 5. Choose **Copy** to copy the edited PNG to the clipboard, or **Save** to download it. Both export at 2× resolution.
-6. Use **Undo** and **Reset edits** as needed. The theme and platform background have separate toggles.
+6. Use **Undo** and **Reset edits** as needed. Open **မှတ်တမ်း (History)** to jump to a checkpoint recorded in the current editor session, including image uploads, text/layer changes, cover patches, and brush strokes; clear the log when desired.
+7. The welcome and editor backgrounds use a slow, subtle photo drift. The theme and platform background have separate toggles.
 
 ## Publish with GitHub Pages
 

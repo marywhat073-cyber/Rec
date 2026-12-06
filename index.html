@@ -31,9 +31,11 @@
       background: transparent;
     }
     body::before {
-      position: fixed; z-index: -1; inset: 0; content: "";
-      background-image: linear-gradient(#f5f6f8c9, #f5f6f8c9), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #f8f9fc, #e8ebf3);
-      background-size: cover; background-position: center; background-attachment: fixed;
+      position: fixed; z-index: -1; inset: -2%; content: "";
+      background-image: linear-gradient(#f5f6f82e, #f5f6f82e), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #f8f9fc, #e8ebf3);
+      background-size: cover; background-position: center;
+      animation: live-background 42s ease-in-out infinite alternate;
+      will-change: transform;
     }
     body.background-hidden::before { display: none; }
     body.dark {
@@ -42,7 +44,11 @@
       --accent-light: #34304f; --panel: #242a37; --control: #1b202b; --soft: #2b3241; --label: #b7bfcd;
     }
     body.dark::before {
-      background-image: linear-gradient(#10131ad9, #10131ad9), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #151923, #202636);
+      background-image: linear-gradient(#10131a66, #10131a66), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #151923, #202636);
+    }
+    @keyframes live-background {
+      from { transform: scale(1.015) translate3d(-.25%, .15%, 0); background-position: 48% 52%; }
+      to { transform: scale(1.055) translate3d(.3%, -.2%, 0); background-position: 53% 47%; }
     }
     button, input, select { font: inherit; }
     button { cursor: pointer; }
@@ -143,28 +149,63 @@
     .notice { min-height: 16px; margin-top: 8px; color: #b83c4a; font-size: 11px; }
     .hidden { display: none !important; }
     .welcome-screen {
-      display: grid; min-height: 100vh; place-items: center; padding: 24px;
-      background-image: linear-gradient(#11152280, #111522a6), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #343950, #1d2230);
+      position: relative; isolation: isolate; display: grid; min-height: 100vh; place-items: center; overflow: hidden; padding: 24px;
+      background: #171b27;
+    }
+    .welcome-screen::before {
+      position: absolute; z-index: -1; inset: -2%; content: "";
+      background-image: linear-gradient(#1115221c, #11152252), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #343950, #1d2230);
       background-size: cover; background-position: center;
+      animation: live-background 42s ease-in-out infinite alternate;
+      will-change: transform;
     }
     .lock-card {
-      width: min(100%, 430px); padding: 34px; border: 1px solid #ffffff80; border-radius: 22px;
-      color: var(--ink); background: #fffffff0;
-      box-shadow: 0 24px 80px #080b1670; backdrop-filter: blur(18px); text-align: center;
+      width: min(100%, 430px); padding: 34px; border: 1px solid #ffffff61; border-radius: 22px;
+      --ink: #ffffff; --muted: #eef0f6;
+      color: var(--ink); background: #151a2b73;
+      box-shadow: 0 20px 60px #080b1652; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); text-align: center;
     }
     .lock-card .brand-mark { margin: 0 auto 18px; }
     .lock-card h1 { font-size: 25px; }
     .lock-card p { margin: 9px 0 22px; color: var(--muted); font-size: 13px; line-height: 1.55; }
     .pin-fields { display: flex; justify-content: center; gap: 12px; margin: 24px 0 16px; }
     .pin-input {
-      width: 64px; height: 72px; border: 1px solid var(--line); border-radius: 13px;
-      color: var(--ink); background: var(--control); font-size: 30px; font-weight: 750; text-align: center;
+      width: 64px; height: 72px; border: 1px solid #ffffffb8; border-radius: 13px;
+      color: #20242c; background: #ffffffeb; font-size: 30px; font-weight: 750; text-align: center;
     }
     .unlock-error { min-height: 20px; margin: 0 0 10px !important; color: #b83c4a !important; font-size: 12px !important; }
     .lock-card.shake { animation: lock-shake .34s ease-in-out; }
     @keyframes lock-shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
-    body.dark .welcome-screen { background-image: linear-gradient(#090c14b8, #090c14d1), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #151923, #202636); }
-    body.dark .lock-card { background: #242a37ed; }
+    body.dark .welcome-screen { background: #10131a; }
+    body.dark .welcome-screen::before { background-image: linear-gradient(#090c1440, #090c1470), url("./welcome-bg.jpg"), url("./image_f7cc07.jpg"), linear-gradient(135deg, #151923, #202636); }
+    body.dark .lock-card { background: #10152282; }
+    .history-overlay {
+      position: fixed; z-index: 20; inset: 0; background: #10131a66;
+      backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    }
+    .history-drawer {
+      position: fixed; z-index: 21; top: 0; right: 0; display: flex; width: min(420px, 100vw); height: 100vh; height: 100dvh;
+      flex-direction: column; border-left: 1px solid var(--line); color: var(--ink); background: var(--panel);
+      box-shadow: -16px 0 48px #10131a30;
+    }
+    .history-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px; border-bottom: 1px solid var(--line); }
+    .history-heading h2 { margin: 0; font-size: 17px; }
+    .history-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .history-list { display: grid; align-content: start; gap: 8px; overflow: auto; flex: 1; padding: 14px; }
+    .history-entry {
+      display: grid; width: 100%; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: 10px;
+      color: var(--ink); background: var(--soft); text-align: left;
+    }
+    .history-entry:hover { border-color: #b8b2ff; }
+    .history-entry.active { border-color: var(--accent); background: var(--accent-light); box-shadow: inset 3px 0 var(--accent); }
+    .history-entry-label { font-size: 13px; font-weight: 650; }
+    .history-entry-time { color: var(--muted); font-size: 11px; }
+    .history-empty { padding: 24px 12px; color: var(--muted); text-align: center; font-size: 13px; line-height: 1.5; }
+    .history-footer { padding: 14px 20px; border-top: 1px solid var(--line); }
+    .history-footer .button { width: 100%; }
+    @media (prefers-reduced-motion: reduce) {
+      body::before, .welcome-screen::before { animation: none; will-change: auto; }
+    }
     .font-size-actions { display: flex; gap: 6px; }
     .font-size-actions input { flex: 1; }
     .font-size-actions .button { min-width: 42px; padding: 0 8px; }
@@ -198,10 +239,10 @@
     }
     @media (max-width: 740px) {
       .app-shell { padding: 14px 12px 20px; }
-      .topbar { align-items: flex-start; }
+      .topbar { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
       .brand-mark { width: 38px; height: 38px; }
       .brand p { max-width: 160px; }
-      .top-actions { gap: 6px; }
+      .top-actions { max-width: 100%; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
       .top-actions .button { min-height: 36px; padding: 0 9px; font-size: 11px; }
       .workspace { grid-template-columns: 1fr; }
       .canvas-viewport { min-height: 300px; height: 55vh; padding: 14px; }
@@ -213,6 +254,7 @@
     @media (max-width: 420px) {
       .brand p { display: none; }
       .top-actions .button .long-label { display: none; }
+      .top-actions .history-label { display: none; }
       .toolbar { flex-wrap: wrap; gap: 8px; }
       .toolbar .tool-group:last-child { margin-left: auto; }
       .canvas-viewport { min-height: 260px; }
@@ -250,6 +292,7 @@
       <div class="top-actions">
         <label class="button upload-zone" for="fileInput" tabindex="0" role="button">＋ <span class="long-label">Open image</span><input id="fileInput" type="file" accept="image/*"></label>
         <button class="button" id="undoButton" type="button" disabled aria-label="Undo last edit">↶ <span class="long-label">Undo</span></button>
+        <button class="button" id="historyButton" type="button" aria-label="Open edit history (မှတ်တမ်း)" aria-expanded="false" aria-controls="historyDrawer">◷ <span class="history-label">မှတ်တမ်း</span><span class="long-label">History</span></button>
         <button class="button" id="resetEditsButton" type="button" disabled>Reset edits</button>
         <button class="button" id="themeButton" type="button" aria-pressed="false">☾ <span class="long-label">Dark mode</span></button>
         <button class="button" id="backgroundButton" type="button" aria-pressed="true">▧ <span class="long-label">Hide background</span></button>
@@ -279,7 +322,7 @@
             <p>Choose an image from your device, then add text and freehand annotations. Your work stays in this browser.</p>
             <label class="button upload-zone" for="fileInput" tabindex="0" role="button">＋ Choose an image</label>
           </div>
-          <canvas id="imageCanvas" aria-label="Editable image canvas"></canvas>
+          <canvas id="imageCanvas" aria-label="Editable image canvas" tabindex="0"></canvas>
         </div>
         <div class="statusbar">
           <span class="status-indicator"><span class="status-dot" id="statusDot"></span><span id="statusText">No image loaded</span></span>
@@ -396,6 +439,22 @@
         </section>
       </aside>
     </main>
+    <div class="history-overlay hidden" id="historyOverlay"></div>
+    <aside class="history-drawer hidden" id="historyDrawer" role="dialog" aria-modal="true" aria-labelledby="historyTitle" aria-hidden="true" tabindex="-1">
+      <header class="history-heading">
+        <div>
+          <h2 id="historyTitle">မှတ်တမ်း · History</h2>
+          <p>Choose an entry to restore that editor state.</p>
+        </div>
+        <button class="button icon-button" id="closeHistoryButton" type="button" aria-label="Close history">×</button>
+      </header>
+      <div class="history-list" id="historyList" role="list" aria-live="polite">
+        <p class="history-empty">No edits recorded yet. Upload an image to start a history.</p>
+      </div>
+      <footer class="history-footer">
+        <button class="button danger" id="clearHistoryButton" type="button" disabled>Clear history</button>
+      </footer>
+    </aside>
   </div>
 
   <script>
@@ -509,7 +568,9 @@
         layers: [], selectedLayer: null, strokes: [], activeStroke: null,
         draggingLayer: false, dragMoved: false, layerPointerOrigin: null,
         panning: false, pointerStart: null,
-        imageUrl: null, history: [], editingControl: false, previousTool: "select"
+        imageUrl: null, imageKey: null, imageRecords: new Map(),
+        history: [], timeline: [], activeTimelineId: null, timelineSequence: 0,
+        editingControl: false, pendingHistoryLabel: null, previousTool: "select"
       };
 
       function clamp(value, min, max) {
@@ -631,6 +692,151 @@
       function updateHistoryControls() {
         $("#undoButton").disabled = state.history.length === 0;
         $("#resetEditsButton").disabled = !state.loaded || (!state.layers.length && !state.strokes.length);
+        $("#clearHistoryButton").disabled = state.timeline.length === 0;
+      }
+
+      function renderHistoryList() {
+        const list = $("#historyList");
+        list.replaceChildren();
+        if (!state.timeline.length) {
+          const empty = document.createElement("p");
+          empty.className = "history-empty";
+          empty.textContent = "No edits recorded yet. Upload an image to start a history.";
+          list.append(empty);
+          updateHistoryControls();
+          return;
+        }
+        state.timeline.forEach((entry) => {
+          const item = document.createElement("div");
+          item.setAttribute("role", "listitem");
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `history-entry${entry.id === state.activeTimelineId ? " active" : ""}`;
+          button.setAttribute("aria-current", String(entry.id === state.activeTimelineId));
+          const label = document.createElement("span");
+          label.className = "history-entry-label";
+          label.textContent = entry.label;
+          const time = document.createElement("time");
+          time.className = "history-entry-time";
+          time.dateTime = new Date(entry.createdAt).toISOString();
+          time.textContent = new Date(entry.createdAt).toLocaleTimeString();
+          button.append(label, time);
+          button.addEventListener("click", () => restoreHistoryEntry(entry.id));
+          item.append(button);
+          list.append(item);
+        });
+        updateHistoryControls();
+      }
+
+      function recordHistory(label, focusPoint) {
+        if (!state.loaded || !state.imageKey) return;
+        const layer = selectedLayer();
+        const lastStroke = state.strokes[state.strokes.length - 1];
+        const fallbackPoint = layer
+          ? { x: layer.x, y: layer.y }
+          : lastStroke && lastStroke.points.length
+            ? lastStroke.points[lastStroke.points.length - 1]
+            : { x: canvas.width / 2, y: canvas.height / 2 };
+        const point = focusPoint || fallbackPoint;
+        const snapshot = {
+          imageKey: state.imageKey,
+          layers: JSON.parse(JSON.stringify(state.layers)),
+          strokes: JSON.parse(JSON.stringify(state.strokes)),
+          selectedLayer: state.selectedLayer,
+          tool: state.tool,
+          brushColor: $("#brushColor").value,
+          brushSize: $("#brushSize").value,
+          focus: { x: clamp(point.x, 0, canvas.width), y: clamp(point.y, 0, canvas.height) }
+        };
+        const entry = {
+          id: ++state.timelineSequence,
+          label,
+          createdAt: new Date().toISOString(),
+          snapshot
+        };
+        state.timeline.push(entry);
+        state.activeTimelineId = entry.id;
+        updateHistoryControls();
+        if (!$("#historyDrawer").classList.contains("hidden")) renderHistoryList();
+      }
+
+      function focusCanvasAt(point) {
+        const style = getComputedStyle(viewport);
+        const displayScaleX = canvas.clientWidth / canvas.width;
+        const displayScaleY = canvas.clientHeight / canvas.height;
+        const maxLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+        const maxTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+        viewport.scrollLeft = clamp(parseFloat(style.paddingLeft) + point.x * displayScaleX - viewport.clientWidth / 2, 0, maxLeft);
+        viewport.scrollTop = clamp(parseFloat(style.paddingTop) + point.y * displayScaleY - viewport.clientHeight / 2, 0, maxTop);
+        canvas.focus({ preventScroll: true });
+      }
+
+      function closeHistory(restoreFocus) {
+        $("#historyDrawer").classList.add("hidden");
+        $("#historyDrawer").setAttribute("aria-hidden", "true");
+        $("#historyOverlay").classList.add("hidden");
+        $("#historyButton").setAttribute("aria-expanded", "false");
+        if (restoreFocus !== false) $("#historyButton").focus();
+      }
+
+      function openHistory() {
+        renderHistoryList();
+        $("#historyDrawer").classList.remove("hidden");
+        $("#historyDrawer").setAttribute("aria-hidden", "false");
+        $("#historyOverlay").classList.remove("hidden");
+        $("#historyButton").setAttribute("aria-expanded", "true");
+        $("#closeHistoryButton").focus();
+      }
+
+      function restoreHistoryEntry(id) {
+        const entry = state.timeline.find((candidate) => candidate.id === id);
+        const record = entry && state.imageRecords.get(entry.snapshot.imageKey);
+        if (!entry || !record) {
+          setNotice("That history image is no longer available.", true);
+          return;
+        }
+        const snapshot = entry.snapshot;
+        image = record.image;
+        state.imageUrl = record.url;
+        state.imageKey = snapshot.imageKey;
+        state.layers = JSON.parse(JSON.stringify(snapshot.layers));
+        state.strokes = JSON.parse(JSON.stringify(snapshot.strokes));
+        state.selectedLayer = snapshot.selectedLayer;
+        state.history = [];
+        state.activeStroke = null;
+        state.draggingLayer = false;
+        state.editingControl = false;
+        state.pendingHistoryLabel = null;
+        state.tool = "select";
+        $("#brushColor").value = snapshot.brushColor;
+        $("#brushSize").value = snapshot.brushSize;
+        $("#brushSizeValue").textContent = `${snapshot.brushSize} px`;
+        displayLoadedImage(record.name);
+        updateLayerList();
+        syncLayerControls();
+        setTool(snapshot.tool);
+        render();
+        updateHistoryControls();
+        state.activeTimelineId = entry.id;
+        closeHistory(false);
+        requestAnimationFrame(() => {
+          fitCanvas();
+          requestAnimationFrame(() => focusCanvasAt(snapshot.focus));
+        });
+        setNotice(`Restored: ${entry.label}.`, false);
+      }
+
+      function clearHistoryLog() {
+        state.timeline = [];
+        state.activeTimelineId = null;
+        for (const [imageKey, record] of state.imageRecords) {
+          if (imageKey !== state.imageKey) {
+            URL.revokeObjectURL(record.url);
+            state.imageRecords.delete(imageKey);
+          }
+        }
+        renderHistoryList();
+        setNotice("History cleared.", false);
       }
 
       function checkpoint() {
@@ -654,6 +860,7 @@
         render();
         updateHistoryControls();
         setNotice("Last edit undone.", false);
+        recordHistory("Undo");
       }
 
       function setZoom(value, preserveCenter) {
@@ -846,6 +1053,7 @@
             layer.visible = layer.visible === false;
             updateLayerList();
             render();
+            recordHistory(layer.visible === false ? "Layer hidden" : "Layer shown", { x: layer.x, y: layer.y });
           });
           item.append(select, visibility);
           list.append(item);
@@ -889,7 +1097,7 @@
       }
 
       function selectLayer(id) {
-        state.editingControl = false;
+        finishControlEdit();
         state.selectedLayer = id;
         updateLayerList();
         syncLayerControls();
@@ -939,6 +1147,7 @@
         selectLayer(layer.id);
         controls.text.focus();
         if (initialText === undefined) controls.text.select();
+        recordHistory("Layer added", { x, y });
       }
 
       function updateFromControl(property, value) {
@@ -1038,14 +1247,41 @@
         checkpoint();
         updateFromControl("color", color);
         setTool(state.previousTool);
+        recordHistory("Text color sampled", point);
         setNotice("Text color sampled from the canvas.", false);
       }
 
-      function undoControlEdit() {
+      function undoControlEdit(label) {
         if (!state.editingControl) {
           checkpoint();
           state.editingControl = true;
+          state.pendingHistoryLabel = label;
         }
+      }
+
+      function finishControlEdit() {
+        if (!state.editingControl) return;
+        const label = state.pendingHistoryLabel || "Style edit";
+        state.editingControl = false;
+        state.pendingHistoryLabel = null;
+        recordHistory(label);
+      }
+
+      function displayLoadedImage(fileName) {
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        state.loaded = true;
+        canvas.style.display = "block";
+        $("#emptyState").classList.add("hidden");
+        $("#saveButton").disabled = false;
+        $("#copyButton").disabled = false;
+        $("#sampleColorButton").disabled = false;
+        $("#fitButton").disabled = false;
+        $("#zoomIn").disabled = false;
+        $("#zoomOut").disabled = false;
+        $("#statusDot").classList.add("ready");
+        $("#statusText").textContent = fileName;
+        $("#imageDimensions").textContent = `${canvas.width.toLocaleString()} × ${canvas.height.toLocaleString()} px · PNG export · 2×`;
       }
 
       async function loadImage(file) {
@@ -1053,6 +1289,7 @@
           setNotice("Choose a supported image file.", true);
           return;
         }
+        finishControlEdit();
         const url = URL.createObjectURL(file);
         try {
           const loadedImage = new Image();
@@ -1061,32 +1298,22 @@
             loadedImage.onerror = () => reject(new Error("This image could not be decoded."));
             loadedImage.src = url;
           });
-          if (state.imageUrl) URL.revokeObjectURL(state.imageUrl);
+          const imageKey = `image-${Date.now()}-${++state.timelineSequence}`;
+          state.imageRecords.set(imageKey, { url, image: loadedImage, name: file.name });
           state.imageUrl = url;
+          state.imageKey = imageKey;
           image = loadedImage;
-          canvas.width = loadedImage.naturalWidth;
-          canvas.height = loadedImage.naturalHeight;
-          state.loaded = true;
           state.layers = [];
           state.strokes = [];
           state.history = [];
           state.selectedLayer = null;
           state.activeStroke = null;
-          canvas.style.display = "block";
-          $("#emptyState").classList.add("hidden");
-          $("#saveButton").disabled = false;
-          $("#copyButton").disabled = false;
-          $("#sampleColorButton").disabled = false;
-          $("#fitButton").disabled = false;
-          $("#zoomIn").disabled = false;
-          $("#zoomOut").disabled = false;
-          $("#statusDot").classList.add("ready");
-          $("#statusText").textContent = file.name;
-          $("#imageDimensions").textContent = `${canvas.width.toLocaleString()} × ${canvas.height.toLocaleString()} px · PNG export · 2×`;
+          displayLoadedImage(file.name);
           selectLayer(null);
           setTool("select");
           updateHistoryControls();
           requestAnimationFrame(fitCanvas);
+          recordHistory(`Image uploaded: ${file.name}`);
           setNotice("", false);
         } catch (error) {
           URL.revokeObjectURL(url);
@@ -1107,6 +1334,7 @@
         render();
         updateHistoryControls();
         setNotice("Text and drawing edits cleared. Undo can restore them.", false);
+        recordHistory("Edits reset");
       }
 
       function createExportBlob() {
@@ -1174,9 +1402,12 @@
 
       function deleteSelectedLayer() {
         if (!state.selectedLayer) return;
+        const deletedLayer = selectedLayer();
+        const focusPoint = deletedLayer ? { x: deletedLayer.x, y: deletedLayer.y } : null;
         checkpoint();
         state.layers = state.layers.filter((layer) => layer.id !== state.selectedLayer);
         selectLayer(state.layers.length ? state.layers[state.layers.length - 1].id : null);
+        recordHistory("Layer deleted", focusPoint);
       }
 
       function duplicateSelectedLayer() {
@@ -1201,6 +1432,7 @@
         selectLayer(duplicate.id);
         controls.text.focus();
         controls.text.select();
+        recordHistory("Layer duplicated", { x: duplicate.x, y: duplicate.y });
       }
 
       function nudgeSelectedLayer(dx, dy) {
@@ -1210,6 +1442,7 @@
         const step = Number($("#nudgeStep").value);
         updateFromControl("x", layer.x + dx * step);
         updateFromControl("y", layer.y + dy * step);
+        recordHistory("Position adjusted", { x: layer.x, y: layer.y });
       }
 
       function resetSelectedPosition() {
@@ -1218,6 +1451,7 @@
         checkpoint();
         updateFromControl("x", layer.origin ? layer.origin.x : layer.x);
         updateFromControl("y", layer.origin ? layer.origin.y : layer.y);
+        recordHistory("Position reset", { x: layer.x, y: layer.y });
       }
 
       $("#fileInput").addEventListener("change", (event) => loadImage(event.target.files[0]));
@@ -1251,6 +1485,10 @@
       });
       $("#undoButton").addEventListener("click", undo);
       $("#resetEditsButton").addEventListener("click", resetEdits);
+      $("#historyButton").addEventListener("click", openHistory);
+      $("#closeHistoryButton").addEventListener("click", () => closeHistory());
+      $("#historyOverlay").addEventListener("click", () => closeHistory());
+      $("#clearHistoryButton").addEventListener("click", clearHistoryLog);
       $("#addLayerButton").addEventListener("click", () => addLayer());
       $("#deleteLayerButton").addEventListener("click", deleteSelectedLayer);
       $("#duplicateLayerButton").addEventListener("click", duplicateSelectedLayer);
@@ -1259,12 +1497,14 @@
         if (!layer) return;
         checkpoint();
         updateFromControl("size", layer.size - 1);
+        recordHistory("Font size decreased", { x: layer.x, y: layer.y });
       });
       $("#sizeIncrease").addEventListener("click", () => {
         const layer = selectedLayer();
         if (!layer) return;
         checkpoint();
         updateFromControl("size", layer.size + 1);
+        recordHistory("Font size increased", { x: layer.x, y: layer.y });
       });
       document.querySelectorAll(".nudge-grid button").forEach((button) => {
         button.addEventListener("click", () => nudgeSelectedLayer(Number(button.dataset.dx), Number(button.dataset.dy)));
@@ -1281,48 +1521,52 @@
       });
 
       controls.text.addEventListener("input", (event) => {
-        undoControlEdit();
+        undoControlEdit("Text edit");
         updateFromControl("text", event.target.value);
       });
       controls.size.addEventListener("input", (event) => {
-        undoControlEdit();
+        undoControlEdit("Font size changed");
         updateFromControl("size", event.target.value);
       });
       controls.color.addEventListener("input", (event) => {
-        undoControlEdit();
+        undoControlEdit("Text color changed");
         updateFromControl("color", event.target.value);
       });
       controls.coverColor.addEventListener("input", (event) => {
-        undoControlEdit();
+        undoControlEdit("Cover patch color changed");
         updateFromControl("coverColor", event.target.value);
       });
       controls.x.addEventListener("input", (event) => {
-        undoControlEdit();
+        undoControlEdit("Position adjusted");
         updateFromControl("x", event.target.value);
       });
       controls.y.addEventListener("input", (event) => {
-        undoControlEdit();
+        undoControlEdit("Position adjusted");
         updateFromControl("y", event.target.value);
       });
       controls.autoFit.addEventListener("change", (event) => {
         checkpoint();
         updateFromControl("autoFit", event.target.checked);
+        recordHistory(event.target.checked ? "Auto-fit enabled" : "Auto-fit disabled");
       });
       controls.coverEnabled.addEventListener("change", (event) => {
         checkpoint();
         updateFromControl("coverEnabled", event.target.checked);
+        recordHistory(event.target.checked ? "Cover patch enabled" : "Cover patch disabled");
       });
       controls.maxWidth.addEventListener("change", (event) => {
-        undoControlEdit();
+        undoControlEdit("Auto-fit width changed");
         updateFromControl("maxWidth", event.target.value);
       });
       [controls.text, controls.size, controls.color, controls.coverColor, controls.x, controls.y, controls.maxWidth].forEach((control) => {
-        control.addEventListener("blur", () => { state.editingControl = false; });
+        control.addEventListener("blur", finishControlEdit);
       });
       [[controls.family, "family"], [controls.weight, "weight"], [controls.align, "align"]].forEach(([control, property]) => {
         control.addEventListener("change", (event) => {
           checkpoint();
           updateFromControl(property, event.target.value);
+          const labels = { family: "Font family changed", weight: "Font weight changed", align: "Alignment changed" };
+          recordHistory(labels[property]);
         });
       });
 
@@ -1408,6 +1652,8 @@
           controls.text.focus();
           controls.text.select();
         }
+        const stroke = state.activeStroke;
+        const movedLayer = state.draggingLayer && state.dragMoved ? selectedLayer() : null;
         state.activeStroke = null;
         state.draggingLayer = false;
         state.dragMoved = false;
@@ -1415,6 +1661,10 @@
         state.panning = false;
         state.pointerStart = null;
         if (state.tool === "pan") canvas.style.cursor = "grab";
+        if (stroke && stroke.points.length) {
+          recordHistory("Brush stroke", stroke.points[stroke.points.length - 1]);
+        }
+        if (movedLayer) recordHistory("Position adjusted", { x: movedLayer.x, y: movedLayer.y });
       }
       canvas.addEventListener("pointerup", endPointer);
       canvas.addEventListener("pointercancel", endPointer);
@@ -1430,6 +1680,11 @@
         const target = event.target;
         const isEditing = target instanceof HTMLElement &&
           (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+        if (event.key === "Escape" && !$("#historyDrawer").classList.contains("hidden")) {
+          event.preventDefault();
+          closeHistory();
+          return;
+        }
         if (event.code === "Space" && !isEditing) {
           event.preventDefault();
           state.spacePan = true;
