@@ -218,6 +218,7 @@
     .lock-card .brand-mark { margin: 0 auto 18px; }
     .lock-card h1 { font-size: 25px; }
     .lock-card p { margin: 9px 0 22px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .unlock-actions { display: flex; justify-content: center; gap: 9px; }
     .pin-fields { display: flex; justify-content: center; gap: 12px; margin: 24px 0 16px; }
     .pin-input {
       width: 64px; height: 72px; border: 1px solid #ffffffb8; border-radius: 13px;
@@ -228,6 +229,46 @@
     @keyframes lock-shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
     body.dark .welcome-screen { background: transparent; }
     body.dark .lock-card { background: #10152282; }
+    .mode-screen {
+      display: grid; min-height: 100vh; min-height: 100dvh; place-items: center; padding: 24px;
+    }
+    .mode-panel {
+      width: min(940px, 100%); padding: 28px; border: 1px solid #ffffff70; border-radius: 22px;
+      color: var(--ink); background: #ffffffdc; box-shadow: 0 20px 60px #080b1630;
+    }
+    .mode-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+    .mode-heading h1 { margin: 0; font-size: 24px; }
+    .mode-heading p { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .mode-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .mode-card {
+      display: flex; min-width: 0; min-height: 178px; flex-direction: column; align-items: flex-start; gap: 11px;
+      padding: 20px; border: 1px solid var(--line); border-radius: 15px; color: var(--ink);
+      background: var(--panel); text-align: left; box-shadow: 0 4px 16px #20242c0a;
+      transition: border-color .15s, transform .15s, box-shadow .15s;
+    }
+    .mode-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 24px #20242c14; }
+    .mode-card-icon {
+      display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px;
+      color: var(--accent); background: var(--accent-light); font-size: 17px; font-weight: 750;
+    }
+    .mode-card strong { font-size: 17px; }
+    .mode-card-description { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .category-workspace { margin-top: 8px; }
+    .category-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .category-heading h2 { margin: 0; font-size: 18px; }
+    .category-workspace > p { margin: 8px 0 16px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .category-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .category-slot {
+      display: flex; min-width: 0; min-height: 116px; flex-direction: column; align-items: flex-start; justify-content: center;
+      gap: 8px; padding: 15px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink);
+      background: var(--panel); text-align: left;
+    }
+    .category-slot:hover { border-color: var(--accent); background: var(--accent-light); }
+    .category-slot strong { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+    .category-slot span { color: var(--muted); font-size: 11px; }
+    .category-empty { grid-column: 1 / -1; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; font-size: 12px; }
+    .category-feedback { min-height: 18px; margin-top: 10px; color: #b83c4a; font-size: 12px; }
+    body.dark .mode-panel { border-color: #ffffff2b; background: #181e2be8; }
     .history-overlay {
       position: fixed; z-index: 20; inset: 0; background: #10131a66;
       backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
@@ -279,7 +320,7 @@
     body.dark .canvas-viewport { background-color: #222938; background-image: linear-gradient(45deg, #2d3443 25%, transparent 25%), linear-gradient(-45deg, #2d3443 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #2d3443 75%), linear-gradient(-45deg, transparent 75%, #2d3443 75%); }
     body.dark .empty-icon, body.dark .button:hover { background: var(--soft); }
     body.dark .layer-item:hover { background: #35334c; }
-    #fileInput { display: none; }
+    #fileInput, #categoryFileInput { display: none; }
     .upload-zone { display: inline-flex; }
 
     @media (max-width: 980px) {
@@ -313,6 +354,17 @@
       .nudge-panel { align-items: flex-start; }
     }
     @media (max-width: 768px) {
+      .mode-screen { padding: 14px; }
+      .mode-panel { padding: 18px; }
+      .mode-heading { align-items: center; margin-bottom: 17px; }
+      .mode-heading h1 { font-size: 21px; }
+      .mode-cards { grid-template-columns: 1fr; gap: 9px; }
+      .mode-card { min-height: 94px; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 5px 11px; padding: 13px; }
+      .mode-card-icon { grid-row: span 2; }
+      .mode-card strong { align-self: end; }
+      .mode-card-description { align-self: start; }
+      .category-slots { grid-template-columns: 1fr; gap: 8px; }
+      .category-slot { min-height: 78px; }
       .app-shell { display: flex; width: 100%; height: 100vh; height: 100dvh; min-height: 0; flex-direction: column; overflow: hidden; padding: 7px; }
       .topbar { flex: 0 0 auto; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
       .brand { gap: 7px; }
@@ -372,8 +424,53 @@
           <input class="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="PIN digit 4" required>
         </div>
         <p class="unlock-error" id="unlockError" role="status" aria-live="polite"></p>
-        <button class="button primary" id="unlockButton" type="submit" disabled>Unlock editor</button>
+        <div class="unlock-actions">
+          <button class="button primary" id="unlockButton" type="submit" disabled>Unlock</button>
+          <button class="button" id="resetPinButton" type="button">Reset</button>
+        </div>
       </form>
+    </div>
+  </section>
+
+  <section class="mode-screen hidden" id="modeScreen" aria-label="Choose an editing workspace">
+    <div class="mode-panel">
+      <header class="mode-heading">
+        <div>
+          <span class="eyebrow">Canvas Studio</span>
+          <h1>Choose a workspace</h1>
+          <p>Open your own image in a general-purpose visual editor.</p>
+        </div>
+        <button class="button" id="modeLockButton" type="button" aria-label="Lock and return to passcode">Lock</button>
+      </header>
+      <div class="mode-cards" id="modeCards" role="group" aria-label="Workspace modes">
+        <button class="mode-card" type="button" data-workspace-mode="pay">
+          <span class="mode-card-icon" aria-hidden="true">▧</span>
+          <strong>Pay</strong>
+          <span class="mode-card-description">Create a custom image slot from a file on your device.</span>
+        </button>
+        <button class="mode-card" type="button" data-workspace-mode="banking">
+          <span class="mode-card-icon" aria-hidden="true">▧</span>
+          <strong>Banking</strong>
+          <span class="mode-card-description">Create a custom image slot from a file on your device.</span>
+        </button>
+        <button class="mode-card" type="button" data-workspace-mode="new">
+          <span class="mode-card-icon" aria-hidden="true">＋</span>
+          <strong>New</strong>
+          <span class="mode-card-description">Start with an empty editor and choose any image to upload.</span>
+        </button>
+      </div>
+      <section class="category-workspace hidden" id="categoryWorkspace" aria-labelledby="categoryTitle">
+        <header class="category-heading">
+          <h2 id="categoryTitle">Your custom images</h2>
+          <button class="button" id="categoryBackButton" type="button">Back to modes</button>
+        </header>
+        <p>Upload images you choose, then open a slot to edit in Canvas Studio. No templates, logos, or sample artwork are included.</p>
+        <label class="button upload-zone" for="categoryFileInput">＋ Add local images<input id="categoryFileInput" type="file" accept="image/*" multiple></label>
+        <div class="category-slots" id="categorySlots" aria-live="polite">
+          <div class="category-empty">No custom image slots yet. Add one or more local image files.</div>
+        </div>
+        <p class="category-feedback" id="categoryFeedback" role="status" aria-live="polite"></p>
+      </section>
     </div>
   </section>
 
@@ -391,6 +488,8 @@
         <button class="button" id="themeButton" type="button" aria-pressed="false">☾ <span class="long-label">Dark mode</span></button>
         <button class="button" id="backgroundButton" type="button" aria-pressed="true">▧ <span class="long-label">Hide background</span></button>
         <button class="button" id="soundButton" type="button" aria-label="Mute background video sound" aria-pressed="true" title="Mute background video sound">♫ <span class="sound-label">Sound</span></button>
+        <button class="button" id="modeButton" type="button" aria-label="Back to workspace modes">⌂ <span class="long-label">Modes</span></button>
+        <button class="button" id="lockButton" type="button" aria-label="Lock and return to passcode" title="Lock and return to passcode">🔒 <span class="long-label">Lock</span></button>
       </div>
     </header>
 
@@ -952,17 +1051,47 @@
         unlockButton.disabled = !pinInputs.every((input) => input.value.length === 1);
       }
 
-      function showEditor() {
+      function resetPinEntry(focusFirst) {
+        pinInputs.forEach((input) => {
+          input.value = "";
+          input.removeAttribute("aria-invalid");
+        });
+        $("#unlockError").textContent = "";
+        updateUnlockButton();
+        if (focusFirst !== false) pinInputs[0].focus();
+      }
+
+      function showWorkspaceModes() {
         sessionStorage.setItem("canvasStudioUnlocked", "true");
         $("#welcomeScreen").classList.add("hidden");
+        $("#appShell").classList.add("hidden");
+        $("#modeScreen").classList.remove("hidden");
+        $("#modeCards").classList.remove("hidden");
+        $("#categoryWorkspace").classList.add("hidden");
+        resetPinEntry(false);
+      }
+
+      function enterEditor() {
+        $("#modeScreen").classList.add("hidden");
         $("#appShell").classList.remove("hidden");
+      }
+
+      function lockWorkspace() {
+        sessionStorage.removeItem("canvasStudioUnlocked");
+        $("#appShell").classList.add("hidden");
+        $("#modeScreen").classList.add("hidden");
+        $("#welcomeScreen").classList.remove("hidden");
+        $("#modeCards").classList.remove("hidden");
+        $("#categoryWorkspace").classList.add("hidden");
+        $("#categoryFeedback").textContent = "";
+        resetPinEntry(true);
       }
 
       function checkAccessCode() {
         if (!pinInputs.every((input) => input.value.length === 1)) return;
         const code = pinInputs.map((input) => input.value).join("");
         if (code === "1245") {
-          showEditor();
+          showWorkspaceModes();
           return;
         }
         const card = $("#lockCard");
@@ -993,6 +1122,7 @@
         event.preventDefault();
         checkAccessCode();
       });
+      $("#resetPinButton").addEventListener("click", () => resetPinEntry(true));
       pinInputs.forEach((input, index) => {
         input.addEventListener("input", () => {
           $("#unlockError").textContent = "";
@@ -1028,8 +1158,7 @@
         });
       });
       if (sessionStorage.getItem("canvasStudioUnlocked") === "true") {
-        $("#welcomeScreen").classList.add("hidden");
-        $("#appShell").classList.remove("hidden");
+        showWorkspaceModes();
       } else {
         pinInputs[0].focus();
       }
@@ -1056,8 +1185,119 @@
         imageUrl: null, imageKey: null, imageRecords: new Map(),
         history: [], timeline: [], activeTimelineId: null, timelineSequence: 0,
         editingControl: false, pendingHistoryLabel: null, previousTool: "select",
-        selectionHidden: false, exporting: false
+        selectionHidden: false, exporting: false,
+        selectedMode: null, categoryImages: new Map()
       };
+
+      function openCategoryMode(mode) {
+        state.selectedMode = mode;
+        $("#categoryTitle").textContent = `${mode === "pay" ? "Pay" : "Banking"} · Your custom images`;
+        $("#categoryFeedback").textContent = "";
+        $("#modeCards").classList.add("hidden");
+        $("#categoryWorkspace").classList.remove("hidden");
+        renderCategorySlots();
+      }
+
+      function renderCategorySlots() {
+        const slots = $("#categorySlots");
+        const files = state.categoryImages.get(state.selectedMode) || [];
+        slots.replaceChildren();
+        if (!files.length) {
+          const empty = document.createElement("div");
+          empty.className = "category-empty";
+          empty.textContent = "No custom image slots yet. Add one or more local image files.";
+          slots.append(empty);
+          return;
+        }
+        files.forEach((file, index) => {
+          const slot = document.createElement("button");
+          slot.type = "button";
+          slot.className = "category-slot";
+          slot.title = `Open ${file.name} in the editor`;
+          const icon = document.createElement("span");
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = "▧";
+          const name = document.createElement("strong");
+          name.textContent = file.name;
+          const description = document.createElement("span");
+          description.textContent = `Image slot ${index + 1} · Open in editor`;
+          slot.append(icon, name, description);
+          slot.addEventListener("click", () => {
+            enterEditor();
+            loadImage(file);
+          });
+          slots.append(slot);
+        });
+      }
+
+      function addCategoryImages(files) {
+        if (!state.selectedMode) return;
+        const validFiles = files.filter((file) => file.type.startsWith("image/"));
+        if (!validFiles.length) {
+          $("#categoryFeedback").textContent = "Choose one or more supported image files.";
+          return;
+        }
+        const currentFiles = state.categoryImages.get(state.selectedMode) || [];
+        state.categoryImages.set(state.selectedMode, [...currentFiles, ...validFiles]);
+        renderCategorySlots();
+        $("#categoryFeedback").textContent = `${validFiles.length} image slot${validFiles.length === 1 ? "" : "s"} added.`;
+      }
+
+      function resetEditorToBlank() {
+        image = new Image();
+        state.loaded = false;
+        state.zoom = 1;
+        state.fitZoom = 1;
+        state.tool = "select";
+        state.spacePan = false;
+        state.targetWidth = null;
+        state.targetHeight = null;
+        state.targetPreset = "source";
+        state.frameMode = "cover";
+        state.imageScale = 1;
+        state.imageOffsetX = 0;
+        state.imageOffsetY = 0;
+        state.guidesEnabled = false;
+        state.layers = [];
+        state.selectedLayer = null;
+        state.strokes = [];
+        state.activeStroke = null;
+        state.history = [];
+        state.imageUrl = null;
+        state.imageKey = null;
+        state.selectionHidden = false;
+        state.exporting = false;
+        state.editingControl = false;
+        state.pendingHistoryLabel = null;
+        canvas.width = 1;
+        canvas.height = 1;
+        canvas.style.width = "";
+        canvas.style.height = "";
+        canvas.style.display = "none";
+        $("#canvasSurface").style.display = "none";
+        $("#emptyState").classList.remove("hidden");
+        $("#statusDot").classList.remove("ready");
+        $("#statusText").textContent = "No image loaded";
+        $("#imageDimensions").textContent = "PNG export";
+        $("#zoomLabel").textContent = "100%";
+        $("#zoomIn").disabled = true;
+        $("#zoomOut").disabled = true;
+        $("#fitButton").disabled = true;
+        $("#sampleColorButton").disabled = true;
+        $("#devicePreset").value = "source";
+        syncFrameControls();
+        syncExportControls();
+        updateLayerList();
+        syncLayerControls();
+        updateHistoryControls();
+        setTool("select");
+      }
+
+      function startNewWorkspace() {
+        if (state.loaded && !window.confirm("Start a blank editor? Unsaved edits in the current canvas will be cleared.")) return;
+        if (state.loaded) resetEditorToBlank();
+        enterEditor();
+      }
 
       function clamp(value, min, max) {
         return Math.min(max, Math.max(min, value));
@@ -2459,10 +2699,33 @@
         label.addEventListener("keydown", (event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            $("#fileInput").click();
+            const input = document.getElementById(label.htmlFor);
+            if (input) input.click();
           }
         });
       });
+      $("#categoryFileInput").addEventListener("change", (event) => {
+        addCategoryImages([...event.target.files]);
+        event.target.value = "";
+      });
+      document.querySelectorAll("[data-workspace-mode]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const mode = button.dataset.workspaceMode;
+          if (mode === "new") {
+            state.selectedMode = "new";
+            startNewWorkspace();
+          } else {
+            openCategoryMode(mode);
+          }
+        });
+      });
+      $("#categoryBackButton").addEventListener("click", () => {
+        $("#categoryWorkspace").classList.add("hidden");
+        $("#modeCards").classList.remove("hidden");
+      });
+      $("#modeLockButton").addEventListener("click", lockWorkspace);
+      $("#lockButton").addEventListener("click", lockWorkspace);
+      $("#modeButton").addEventListener("click", showWorkspaceModes);
       $("#saveButton").addEventListener("click", saveImage);
       $("#copyButton").addEventListener("click", copyPng);
       $("#confirmTextButton").addEventListener("click", confirmTextEdit);

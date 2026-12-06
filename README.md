@@ -9,6 +9,8 @@ The welcome gate is a client-side convenience only; it is not authentication for
 
 ## Edit an image
 
+After entering the four-digit passcode, choose **Pay** or **Banking** to create generic image slots from files you select, or **New** to open a blank editor. The category labels do not include category-specific designs: there are no bundled financial templates, logos, or sample images. **Lock** returns to the passcode screen, and **Reset** clears the PIN entry.
+
 1. Select **Open image** or drop an image onto the canvas.
 2. Choose a device preset or enter custom dimensions to set the exact canvas and export size. Use **Cover** or **Contain**, the scale control, or the **Image** tool to frame and reposition the source image. The safe-area guide is preview-only and is excluded from exports.
 3. Click an image spot to add text at that exact canvas coordinate, or click an existing layer to quick-edit it. The selected layer's anchor marker stays aligned while zooming, and the quick-edit field accepts text immediately; press Enter or **Apply** to confirm. New text layers sample an approximate font size and background color for an optional cover patch. Adjust the font (including Noto Sans Myanmar), size, weight, color, alignment, auto-fit width, and X/Y anchor position, then choose **Confirm** to finish the edit and focus its canvas preview.
