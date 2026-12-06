@@ -146,6 +146,19 @@
     .hint { margin: 11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
     .drawing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .drawing-grid .field { min-width: 0; }
+    .canvas-settings { display: grid; gap: 12px; }
+    .canvas-settings .fields { gap: 10px; }
+    .canvas-settings .button { width: 100%; }
+    .range-value { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .canvas-surface { position: relative; display: none; flex: none; line-height: 0; }
+    #guideCanvas { position: absolute; inset: 0; display: none; width: 100%; height: 100%; pointer-events: none; }
+    .text-box-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); }
+    .text-box-settings .field { min-width: 0; }
+    .text-box-settings .field.full { grid-column: 1 / -1; }
+    .z-order-actions { display: flex; gap: 8px; flex: 1; }
+    .z-order-actions .button { flex: 1; }
+    .export-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .export-settings .field { min-width: 0; }
     .notice { min-height: 16px; margin-top: 8px; color: #b83c4a; font-size: 11px; }
     .hidden { display: none !important; }
     .welcome-screen {
@@ -306,6 +319,7 @@
             <button class="button" id="selectTool" type="button" aria-pressed="true">↖ Select</button>
             <button class="button" id="drawTool" type="button" aria-pressed="false">✎ Brush</button>
             <button class="button" id="panTool" type="button" aria-pressed="false">✥ Pan</button>
+            <button class="button" id="imageTool" type="button" aria-pressed="false" disabled>▧ Image</button>
           </div>
           <div class="tool-group zoom-controls" role="group" aria-label="Canvas zoom">
             <button class="button icon-button" id="zoomOut" type="button" aria-label="Zoom out" disabled>−</button>
@@ -322,7 +336,10 @@
             <p>Choose an image from your device, then add text and freehand annotations. Your work stays in this browser.</p>
             <label class="button upload-zone" for="fileInput" tabindex="0" role="button">＋ Choose an image</label>
           </div>
-          <canvas id="imageCanvas" aria-label="Editable image canvas" tabindex="0"></canvas>
+          <div class="canvas-surface" id="canvasSurface">
+            <canvas id="imageCanvas" aria-label="Editable image canvas" tabindex="0"></canvas>
+            <canvas id="guideCanvas" aria-hidden="true"></canvas>
+          </div>
         </div>
         <div class="statusbar">
           <span class="status-indicator"><span class="status-dot" id="statusDot"></span><span id="statusText">No image loaded</span></span>
@@ -331,6 +348,47 @@
       </section>
 
       <aside class="sidebar" aria-label="Editing controls">
+        <section class="panel section" aria-label="Device and framing">
+          <div class="section-heading">
+            <div><span class="eyebrow">Canvas</span><h2 style="margin-top:5px">Device preview</h2></div>
+          </div>
+          <div class="canvas-settings">
+            <div class="field full">
+              <label for="devicePreset">Device preset</label>
+              <select id="devicePreset">
+                <option value="source">Original image</option>
+                <option value="iphone-se" data-width="375" data-height="667">Compact phone · 375 × 667</option>
+                <option value="iphone-standard" data-width="390" data-height="844">Standard phone · 390 × 844</option>
+                <option value="iphone-pro" data-width="393" data-height="852">Pro phone · 393 × 852</option>
+                <option value="iphone-max" data-width="430" data-height="932">Large phone · 430 × 932</option>
+                <option value="android-compact" data-width="360" data-height="800">Android compact · 360 × 800</option>
+                <option value="pixel" data-width="412" data-height="915">Android tall · 412 × 915</option>
+                <option value="galaxy" data-width="360" data-height="780">Android standard · 360 × 780</option>
+                <option value="galaxy-plus" data-width="384" data-height="832">Android plus · 384 × 832</option>
+                <option value="custom">Custom dimensions</option>
+              </select>
+            </div>
+            <div class="position-fields">
+              <div class="field"><label for="customWidth">Width (px)</label><input id="customWidth" type="number" min="1" max="8192" step="1" value="390" disabled></div>
+              <div class="field"><label for="customHeight">Height (px)</label><input id="customHeight" type="number" min="1" max="8192" step="1" value="844" disabled></div>
+            </div>
+            <div class="field full">
+              <label for="imageFrameMode">Image framing</label>
+              <select id="imageFrameMode" disabled><option value="cover">Cover / fill frame</option><option value="contain">Contain / fit image</option></select>
+            </div>
+            <div class="field full">
+              <label class="inline-label" for="imageScale"><span>Image scale</span><output id="imageScaleValue" class="range-value">100%</output></label>
+              <input id="imageScale" type="range" min="0.25" max="4" step="0.01" value="1" disabled>
+            </div>
+            <button class="button" id="resetImageFrameButton" type="button" disabled>Reset image framing</button>
+            <div class="field full toggle-field">
+              <label for="safeAreaEnabled">Safe-area / notch guide</label>
+              <input id="safeAreaEnabled" type="checkbox" disabled>
+            </div>
+            <p class="hint">Choose Image in the canvas toolbar to drag the image within the frame. Guides are preview-only and never exported.</p>
+          </div>
+        </section>
+
         <section class="panel section">
           <div class="section-heading">
             <div><span class="eyebrow">01 · Elements</span><h2 style="margin-top:5px">Text layers</h2></div>
@@ -410,8 +468,34 @@
               <input id="coverEnabled" type="checkbox" checked disabled>
             </div>
             <div class="field full"><label for="coverColor">Cover patch color</label><input id="coverColor" type="color" value="#ffffff" disabled></div>
+            <div class="field full">
+              <label>Text box styling</label>
+              <div class="text-box-settings">
+                <div class="field full toggle-field">
+                  <label for="textBoxEnabled">Show text box</label>
+                  <input id="textBoxEnabled" type="checkbox" disabled>
+                </div>
+                <div class="field full"><label for="textBoxColor">Box color</label><input id="textBoxColor" type="color" value="#ffffff" disabled></div>
+                <div class="field full">
+                  <label class="inline-label" for="textBoxOpacity"><span>Box opacity</span><output id="textBoxOpacityValue" class="range-value">85%</output></label>
+                  <input id="textBoxOpacity" type="range" min="0" max="100" step="1" value="85" disabled>
+                </div>
+                <div class="field">
+                  <label class="inline-label" for="textBoxPadding"><span>Padding</span><output id="textBoxPaddingValue" class="range-value">8 px</output></label>
+                  <input id="textBoxPadding" type="range" min="0" max="60" step="1" value="8" disabled>
+                </div>
+                <div class="field">
+                  <label class="inline-label" for="textBoxRadius"><span>Corner radius</span><output id="textBoxRadiusValue" class="range-value">6 px</output></label>
+                  <input id="textBoxRadius" type="range" min="0" max="60" step="1" value="6" disabled>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="layer-actions" style="gap:8px">
+            <div class="z-order-actions">
+              <button class="button" id="moveLayerUpButton" type="button" disabled>Move up</button>
+              <button class="button" id="moveLayerDownButton" type="button" disabled>Move down</button>
+            </div>
             <button class="button" id="duplicateLayerButton" type="button" disabled>Duplicate layer</button>
             <button class="button danger" id="deleteLayerButton" type="button" disabled>Delete layer</button>
           </div>
@@ -430,9 +514,16 @@
             </div>
           </div>
           <div class="layer-actions"><button class="button" id="sampleColorButton" type="button" aria-pressed="false" disabled>◎ Pick brush color</button></div>
+          <div class="export-settings">
+            <div class="field"><label for="exportFormat">Export format</label><select id="exportFormat"><option value="png">PNG</option><option value="jpeg">JPG / JPEG</option></select></div>
+            <div class="field">
+              <label class="inline-label" for="jpegQuality"><span>JPEG quality</span><output id="jpegQualityValue" class="range-value">90%</output></label>
+              <input id="jpegQuality" type="range" min="0.1" max="1" step="0.05" value="0.9" disabled>
+            </div>
+          </div>
           <div class="layer-actions" style="gap:8px">
-            <button class="button" id="copyButton" type="button" disabled>Copy</button>
-            <button class="button primary" id="saveButton" type="button" disabled>Save</button>
+            <button class="button" id="copyButton" type="button" disabled>Copy PNG</button>
+            <button class="button primary" id="saveButton" type="button" disabled>Save PNG</button>
           </div>
           <p class="hint">Choose Brush to retouch with color and size, or pick a color from the canvas. Choose Pan or hold Space to move around a zoomed image.</p>
           <div class="notice" id="notice" role="status" aria-live="polite"></div>
@@ -464,6 +555,8 @@
       const $ = (selector) => document.querySelector(selector);
       const canvas = $("#imageCanvas");
       const ctx = canvas.getContext("2d");
+      const guideCanvas = $("#guideCanvas");
+      const guideCtx = guideCanvas.getContext("2d");
       const viewport = $("#canvasViewport");
       const pinInputs = [...document.querySelectorAll(".pin-input")];
       const unlockButton = $("#unlockButton");
@@ -561,13 +654,18 @@
         text: $("#layerText"), family: $("#fontFamily"), size: $("#fontSize"),
         weight: $("#fontWeight"), color: $("#textColor"), align: $("#textAlign"),
         x: $("#positionX"), y: $("#positionY"), autoFit: $("#autoFitWidth"),
-        maxWidth: $("#maxTextWidth"), coverEnabled: $("#coverEnabled"), coverColor: $("#coverColor")
+        maxWidth: $("#maxTextWidth"), coverEnabled: $("#coverEnabled"), coverColor: $("#coverColor"),
+        boxEnabled: $("#textBoxEnabled"), boxColor: $("#textBoxColor"),
+        boxOpacity: $("#textBoxOpacity"), boxPadding: $("#textBoxPadding"), boxRadius: $("#textBoxRadius")
       };
       const state = {
         loaded: false, zoom: 1, fitZoom: 1, tool: "select", spacePan: false,
+        targetWidth: null, targetHeight: null, targetPreset: "source",
+        frameMode: "cover", imageScale: 1, imageOffsetX: 0, imageOffsetY: 0,
+        guidesEnabled: false, targetSizeTimer: null,
         layers: [], selectedLayer: null, strokes: [], activeStroke: null,
         draggingLayer: false, dragMoved: false, layerPointerOrigin: null,
-        panning: false, pointerStart: null,
+        panning: false, pointerStart: null, imageDragging: false, imageDragMoved: false, imageDragStart: null, imageDragCheckpointed: false,
         imageUrl: null, imageKey: null, imageRecords: new Map(),
         history: [], timeline: [], activeTimelineId: null, timelineSequence: 0,
         editingControl: false, pendingHistoryLabel: null, previousTool: "select"
@@ -575,6 +673,218 @@
 
       function clamp(value, min, max) {
         return Math.min(max, Math.max(min, value));
+      }
+
+      function syncFrameControls() {
+        const custom = $("#devicePreset").value === "custom";
+        $("#customWidth").disabled = !custom;
+        $("#customHeight").disabled = !custom;
+        $("#imageFrameMode").disabled = !state.loaded;
+        $("#imageScale").disabled = !state.loaded;
+        $("#resetImageFrameButton").disabled = !state.loaded;
+        $("#safeAreaEnabled").disabled = !state.loaded;
+        $("#imageTool").disabled = !state.loaded;
+        if (state.targetWidth) $("#customWidth").value = state.targetWidth;
+        if (state.targetHeight) $("#customHeight").value = state.targetHeight;
+        $("#imageFrameMode").value = state.frameMode;
+        $("#imageScale").value = state.imageScale;
+        $("#imageScaleValue").textContent = `${Math.round(state.imageScale * 100)}%`;
+        $("#safeAreaEnabled").checked = state.guidesEnabled;
+      }
+
+      function updateCanvasStatus() {
+        if (!state.loaded) return;
+        const format = $("#exportFormat").value.toUpperCase();
+        $("#imageDimensions").textContent = `${canvas.width.toLocaleString()} × ${canvas.height.toLocaleString()} px · ${format} export`;
+      }
+
+      function syncExportControls() {
+        const jpeg = $("#exportFormat").value === "jpeg";
+        $("#jpegQuality").disabled = !jpeg;
+        $("#jpegQualityValue").textContent = `${Math.round(Number($("#jpegQuality").value) * 100)}%`;
+        $("#saveButton").textContent = jpeg ? "Save JPG" : "Save PNG";
+        $("#saveButton").disabled = !state.loaded;
+        $("#copyButton").disabled = !state.loaded;
+        updateCanvasStatus();
+      }
+
+      function applyFrameSize(width, height, label, preset) {
+        const nextWidth = Math.round(Number(width));
+        const nextHeight = Math.round(Number(height));
+        const nextPreset = preset || state.targetPreset;
+        if (!Number.isInteger(nextWidth) || !Number.isInteger(nextHeight) ||
+            nextWidth < 1 || nextHeight < 1 || nextWidth > 8192 || nextHeight > 8192 ||
+            nextWidth * nextHeight > 32000000) {
+          setNotice("Canvas dimensions must be 1–8192 px and stay within 32 megapixels.", true);
+          return false;
+        }
+        if (!state.loaded) {
+          state.targetPreset = nextPreset;
+          state.targetWidth = nextWidth;
+          state.targetHeight = nextHeight;
+          syncFrameControls();
+          setNotice(`Target frame set to ${nextWidth} × ${nextHeight} px.`, false);
+          return true;
+        }
+        if (canvas.width === nextWidth && canvas.height === nextHeight) {
+          const presetChanged = state.targetPreset !== nextPreset;
+          if (presetChanged) checkpoint();
+          state.targetPreset = nextPreset;
+          state.targetWidth = nextWidth;
+          state.targetHeight = nextHeight;
+          syncFrameControls();
+          if (presetChanged) recordHistory(label, { x: nextWidth / 2, y: nextHeight / 2 });
+          return true;
+        }
+        checkpoint();
+        state.targetPreset = nextPreset;
+        const scaleX = nextWidth / canvas.width;
+        const scaleY = nextHeight / canvas.height;
+        const scaleSize = Math.sqrt(scaleX * scaleY);
+        state.layers.forEach((layer) => {
+          layer.x = clamp(layer.x * scaleX, 0, nextWidth);
+          layer.y = clamp(layer.y * scaleY, 0, nextHeight);
+          if (layer.origin) {
+            layer.origin.x = clamp(layer.origin.x * scaleX, 0, nextWidth);
+            layer.origin.y = clamp(layer.origin.y * scaleY, 0, nextHeight);
+          }
+          layer.size *= scaleSize;
+          if (layer.maxWidthMode === "manual") layer.maxWidth *= scaleX;
+          layer.maxWidth = Math.min(layer.maxWidth, Math.max(1, defaultMaxWidth(layer.x, layer.align)));
+          if (layer.cover) {
+            layer.cover.width *= scaleX;
+            layer.cover.height *= scaleY;
+            layer.cover.leftExtent *= scaleX;
+            layer.cover.rightExtent *= scaleX;
+            layer.cover.topExtent *= scaleY;
+            layer.cover.bottomExtent *= scaleY;
+          }
+          if (layer.textBox) {
+            layer.textBox.padding *= scaleSize;
+            layer.textBox.radius *= scaleSize;
+          }
+        });
+        state.strokes.forEach((stroke) => {
+          stroke.size *= scaleSize;
+          stroke.points.forEach((point) => {
+            point.x *= scaleX;
+            point.y *= scaleY;
+          });
+        });
+        state.imageOffsetX *= scaleX;
+        state.imageOffsetY *= scaleY;
+        canvas.width = nextWidth;
+        canvas.height = nextHeight;
+        state.targetWidth = nextWidth;
+        state.targetHeight = nextHeight;
+        syncFrameControls();
+        updateCanvasStatus();
+        updateLayerList();
+        syncLayerControls();
+        render();
+        fitCanvas();
+        recordHistory(label, { x: nextWidth / 2, y: nextHeight / 2 });
+        setNotice(`Canvas set to ${nextWidth} × ${nextHeight} px.`, false);
+        return true;
+      }
+
+      function chooseDevicePreset() {
+        const select = $("#devicePreset");
+        const option = select.selectedOptions[0];
+        if (select.value === "source") {
+          if (state.loaded) applyFrameSize(image.naturalWidth, image.naturalHeight, "Original image dimensions", "source");
+          else {
+            state.targetPreset = "source";
+            state.targetWidth = null;
+            state.targetHeight = null;
+            syncFrameControls();
+          }
+          return;
+        }
+        if (select.value === "custom") {
+          syncFrameControls();
+          applyFrameSize($("#customWidth").value, $("#customHeight").value, "Custom canvas dimensions", "custom");
+          return;
+        }
+        applyFrameSize(option.dataset.width, option.dataset.height, `Device preset: ${option.textContent}`, select.value);
+      }
+
+      function scheduleCustomFrameSize() {
+        if ($("#devicePreset").value !== "custom") {
+          $("#devicePreset").value = "custom";
+          $("#customWidth").disabled = false;
+          $("#customHeight").disabled = false;
+        }
+        clearTimeout(state.targetSizeTimer);
+        state.targetSizeTimer = setTimeout(() => {
+          const width = Number($("#customWidth").value);
+          const height = Number($("#customHeight").value);
+          if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
+            setNotice("Enter valid canvas width and height values.", true);
+            state.targetSizeTimer = null;
+            return;
+          }
+          applyFrameSize(width, height, "Custom canvas dimensions", "custom");
+          state.targetSizeTimer = null;
+        }, 180);
+      }
+
+      function imagePlacement() {
+        const fitScale = state.frameMode === "cover"
+          ? Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight)
+          : Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+        const width = image.naturalWidth * fitScale * state.imageScale;
+        const height = image.naturalHeight * fitScale * state.imageScale;
+        return {
+          x: (canvas.width - width) / 2 + state.imageOffsetX,
+          y: (canvas.height - height) / 2 + state.imageOffsetY,
+          width,
+          height
+        };
+      }
+
+      function drawSourceImage(context) {
+        const placement = imagePlacement();
+        context.drawImage(image, placement.x, placement.y, placement.width, placement.height);
+      }
+
+      function drawSafeAreaGuide() {
+        if (guideCanvas.width !== canvas.width) guideCanvas.width = canvas.width;
+        if (guideCanvas.height !== canvas.height) guideCanvas.height = canvas.height;
+        guideCtx.clearRect(0, 0, guideCanvas.width, guideCanvas.height);
+        guideCanvas.style.display = state.guidesEnabled ? "block" : "none";
+        if (!state.guidesEnabled) return;
+        const width = canvas.width;
+        const height = canvas.height;
+        const left = width * 0.06;
+        const right = width * 0.94;
+        const top = height * 0.075;
+        const bottom = height * 0.91;
+        guideCtx.save();
+        guideCtx.fillStyle = "rgba(85, 72, 232, 0.08)";
+        guideCtx.fillRect(left, top, right - left, bottom - top);
+        guideCtx.strokeStyle = "rgba(78, 65, 220, 0.9)";
+        guideCtx.lineWidth = Math.max(1, Math.min(width, height) / 500);
+        guideCtx.setLineDash([Math.max(4, width * 0.012), Math.max(3, width * 0.008)]);
+        guideCtx.strokeRect(left, top, right - left, bottom - top);
+        guideCtx.setLineDash([]);
+        const notchWidth = Math.min(width * 0.24, height * 0.055);
+        const notchHeight = Math.max(4, height * 0.012);
+        guideCtx.fillStyle = "rgba(25, 28, 38, 0.88)";
+        roundedRectPath(guideCtx, (width - notchWidth) / 2, height * 0.018, notchWidth, notchHeight, notchHeight / 2);
+        guideCtx.fill();
+        guideCtx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        guideCtx.lineWidth = Math.max(1, width / 1000);
+        guideCtx.beginPath();
+        guideCtx.moveTo(width * 0.42, height * 0.965);
+        guideCtx.lineTo(width * 0.58, height * 0.965);
+        guideCtx.stroke();
+        guideCtx.fillStyle = "rgba(78, 65, 220, 0.95)";
+        guideCtx.font = `600 ${Math.max(8, width * 0.025)}px system-ui, sans-serif`;
+        guideCtx.textAlign = "left";
+        guideCtx.textBaseline = "top";
+        guideCtx.fillText("SAFE AREA", left + 6, top + 6);
+        guideCtx.restore();
       }
 
       function setNotice(message, isError) {
@@ -604,7 +914,10 @@
         sampleCanvas.height = height;
         sampleContext.fillStyle = "#ffffff";
         sampleContext.fillRect(0, 0, width, height);
-        sampleContext.drawImage(image, left, top, width, height, 0, 0, width, height);
+        sampleContext.save();
+        sampleContext.translate(-left, -top);
+        drawSourceImage(sampleContext);
+        sampleContext.restore();
         const pixels = sampleContext.getImageData(0, 0, width, height).data;
         const ring = [[], [], []];
         for (let x = 0; x < width; x += 2) {
@@ -743,6 +1056,16 @@
           layers: JSON.parse(JSON.stringify(state.layers)),
           strokes: JSON.parse(JSON.stringify(state.strokes)),
           selectedLayer: state.selectedLayer,
+          canvasWidth: canvas.width,
+          canvasHeight: canvas.height,
+          targetWidth: state.targetWidth,
+          targetHeight: state.targetHeight,
+          targetPreset: state.targetPreset,
+          frameMode: state.frameMode,
+          imageScale: state.imageScale,
+          imageOffsetX: state.imageOffsetX,
+          imageOffsetY: state.imageOffsetY,
+          guidesEnabled: state.guidesEnabled,
           tool: state.tool,
           brushColor: $("#brushColor").value,
           brushSize: $("#brushSize").value,
@@ -799,6 +1122,17 @@
         image = record.image;
         state.imageUrl = record.url;
         state.imageKey = snapshot.imageKey;
+        canvas.width = snapshot.canvasWidth;
+        canvas.height = snapshot.canvasHeight;
+        state.targetWidth = snapshot.targetWidth;
+        state.targetHeight = snapshot.targetHeight;
+        state.targetPreset = snapshot.targetPreset || "source";
+        $("#devicePreset").value = state.targetPreset;
+        state.frameMode = snapshot.frameMode || "cover";
+        state.imageScale = snapshot.imageScale || 1;
+        state.imageOffsetX = snapshot.imageOffsetX || 0;
+        state.imageOffsetY = snapshot.imageOffsetY || 0;
+        state.guidesEnabled = Boolean(snapshot.guidesEnabled);
         state.layers = JSON.parse(JSON.stringify(snapshot.layers));
         state.strokes = JSON.parse(JSON.stringify(snapshot.strokes));
         state.selectedLayer = snapshot.selectedLayer;
@@ -812,6 +1146,8 @@
         $("#brushSize").value = snapshot.brushSize;
         $("#brushSizeValue").textContent = `${snapshot.brushSize} px`;
         displayLoadedImage(record.name);
+        syncFrameControls();
+        updateCanvasStatus();
         updateLayerList();
         syncLayerControls();
         setTool(snapshot.tool);
@@ -843,7 +1179,16 @@
         state.history.push(JSON.stringify({
           layers: state.layers,
           strokes: state.strokes,
-          selectedLayer: state.selectedLayer
+          selectedLayer: state.selectedLayer,
+          canvasWidth: canvas.width,
+          canvasHeight: canvas.height,
+          targetWidth: state.targetWidth,
+          targetHeight: state.targetHeight,
+          targetPreset: state.targetPreset,
+          frameMode: state.frameMode,
+          imageScale: state.imageScale,
+          imageOffsetX: state.imageOffsetX,
+          imageOffsetY: state.imageOffsetY
         }));
         if (state.history.length > 30) state.history.shift();
         updateHistoryControls();
@@ -855,9 +1200,24 @@
         state.layers = previous.layers;
         state.strokes = previous.strokes;
         state.selectedLayer = previous.selectedLayer;
+        if (previous.canvasWidth && previous.canvasHeight) {
+          canvas.width = previous.canvasWidth;
+          canvas.height = previous.canvasHeight;
+        }
+        state.targetWidth = previous.targetWidth;
+        state.targetHeight = previous.targetHeight;
+        state.targetPreset = previous.targetPreset || "source";
+        $("#devicePreset").value = state.targetPreset;
+        state.frameMode = previous.frameMode || "cover";
+        state.imageScale = previous.imageScale || 1;
+        state.imageOffsetX = previous.imageOffsetX || 0;
+        state.imageOffsetY = previous.imageOffsetY || 0;
+        syncFrameControls();
+        updateCanvasStatus();
         updateLayerList();
         syncLayerControls();
         render();
+        fitCanvas();
         updateHistoryControls();
         setNotice("Last edit undone.", false);
         recordHistory("Undo");
@@ -943,14 +1303,41 @@
         return { left, top, width: right - left, height: bottom - top };
       }
 
+      function textBoxGeometry(layer, layout) {
+        const box = layer.textBox;
+        if (!box || !box.enabled || !layer.text || !layout.width) return null;
+        const padding = clamp(Number(box.padding) || 0, 0, 60);
+        return {
+          left: layout.left - padding,
+          top: layout.top - padding,
+          width: layout.width + padding * 2,
+          height: layout.height + padding * 2,
+          radius: clamp(Number(box.radius) || 0, 0, 60)
+        };
+      }
+
+      function roundedRectPath(context, x, y, width, height, radius) {
+        const safeRadius = clamp(radius, 0, Math.min(width, height) / 2);
+        context.beginPath();
+        if (typeof context.roundRect === "function") {
+          context.roundRect(x, y, width, height, safeRadius);
+          return;
+        }
+        context.moveTo(x + safeRadius, y);
+        context.arcTo(x + width, y, x + width, y + height, safeRadius);
+        context.arcTo(x + width, y + height, x, y + height, safeRadius);
+        context.arcTo(x, y + height, x, y, safeRadius);
+        context.arcTo(x, y, x + width, y, safeRadius);
+        context.closePath();
+      }
+
       function layerBounds(layer) {
         const layout = layoutLayer(layer, ctx);
-        const cover = coverGeometry(layer, layout);
-        if (!cover) return { left: layout.left, top: layout.top, width: layout.width, height: layout.height };
-        const left = Math.min(layout.left, cover.left);
-        const top = Math.min(layout.top, cover.top);
-        const right = Math.max(layout.left + layout.width, cover.left + cover.width);
-        const bottom = Math.max(layout.top + layout.height, cover.top + cover.height);
+        const geometries = [coverGeometry(layer, layout), textBoxGeometry(layer, layout)].filter(Boolean);
+        const left = Math.min(layout.left, ...geometries.map((geometry) => geometry.left));
+        const top = Math.min(layout.top, ...geometries.map((geometry) => geometry.top));
+        const right = Math.max(layout.left + layout.width, ...geometries.map((geometry) => geometry.left + geometry.width));
+        const bottom = Math.max(layout.top + layout.height, ...geometries.map((geometry) => geometry.top + geometry.height));
         return { left, top, width: right - left, height: bottom - top };
       }
 
@@ -959,9 +1346,18 @@
         const layout = layoutLayer(layer, context);
         context.save();
         const cover = coverGeometry(layer, layout);
+        const box = textBoxGeometry(layer, layout);
         if (cover) {
           context.fillStyle = layer.cover.color;
           context.fillRect(cover.left, cover.top, cover.width, cover.height);
+        }
+        if (box) {
+          const previousAlpha = context.globalAlpha;
+          context.globalAlpha = clamp(Number(layer.textBox.opacity) / 100, 0, 1);
+          context.fillStyle = layer.textBox.color;
+          roundedRectPath(context, box.left, box.top, box.width, box.height, box.radius);
+          context.fill();
+          context.globalAlpha = previousAlpha;
         }
         context.font = `${layer.weight} ${layout.fontSize}px ${layer.family}`;
         context.fillStyle = layer.color;
@@ -1005,9 +1401,10 @@
       function render() {
         if (!state.loaded) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        drawSourceImage(ctx);
         state.strokes.forEach((stroke) => drawStroke(ctx, stroke));
         state.layers.forEach((layer) => drawLayer(layer, ctx, true));
+        drawSafeAreaGuide();
       }
 
       function updateLayerList() {
@@ -1065,6 +1462,9 @@
         Object.values(controls).forEach((control) => { control.disabled = !layer; });
         $("#deleteLayerButton").disabled = !layer;
         $("#duplicateLayerButton").disabled = !layer;
+        const layerIndex = layer ? state.layers.findIndex((candidate) => candidate.id === layer.id) : -1;
+        $("#moveLayerUpButton").disabled = !layer || layerIndex === state.layers.length - 1;
+        $("#moveLayerDownButton").disabled = !layer || layerIndex === 0;
         $("#textColorEyedropper").disabled = !layer;
         $("#sizeDecrease").disabled = !layer;
         $("#sizeIncrease").disabled = !layer;
@@ -1079,8 +1479,17 @@
           controls.maxWidth.value = "";
           controls.coverEnabled.checked = false;
           controls.coverColor.value = "#ffffff";
+          controls.boxEnabled.checked = false;
+          controls.boxColor.value = "#ffffff";
+          controls.boxOpacity.value = 85;
+          controls.boxPadding.value = 8;
+          controls.boxRadius.value = 6;
+          $("#textBoxOpacityValue").textContent = "85%";
+          $("#textBoxPaddingValue").textContent = "8 px";
+          $("#textBoxRadiusValue").textContent = "6 px";
           return;
         }
+        layer.textBox = layer.textBox || { enabled: false, color: "#ffffff", opacity: 85, padding: 8, radius: 6 };
         controls.text.value = layer.text;
         controls.family.value = layer.family;
         controls.size.value = layer.size;
@@ -1094,6 +1503,14 @@
         controls.maxWidth.value = Math.round(layer.maxWidth || defaultMaxWidth(layer.x, layer.align));
         controls.coverEnabled.checked = Boolean(layer.cover && layer.cover.enabled);
         controls.coverColor.value = layer.cover ? layer.cover.color : "#ffffff";
+        controls.boxEnabled.checked = Boolean(layer.textBox.enabled);
+        controls.boxColor.value = layer.textBox.color;
+        controls.boxOpacity.value = layer.textBox.opacity;
+        controls.boxPadding.value = layer.textBox.padding;
+        controls.boxRadius.value = layer.textBox.radius;
+        $("#textBoxOpacityValue").textContent = `${layer.textBox.opacity}%`;
+        $("#textBoxPaddingValue").textContent = `${layer.textBox.padding} px`;
+        $("#textBoxRadiusValue").textContent = `${layer.textBox.radius} px`;
       }
 
       function selectLayer(id) {
@@ -1133,6 +1550,9 @@
           maxWidth: position ? defaultMaxWidth(x, align) : source ? source.maxWidth : defaultMaxWidth(x, align),
           maxWidthMode: position ? "auto" : source ? source.maxWidthMode || "auto" : "auto",
           visible: true,
+          textBox: source && source.textBox
+            ? { ...source.textBox }
+            : { enabled: false, color: "#ffffff", opacity: 85, padding: 8, radius: 6 },
           cover: inheritedCover
             ? { ...inheritedCover }
             : {
@@ -1153,10 +1573,13 @@
       function updateFromControl(property, value) {
         const layer = selectedLayer();
         if (!layer) return;
+        layer.textBox = layer.textBox || { enabled: false, color: "#ffffff", opacity: 85, padding: 8, radius: 6 };
         if (property === "size") {
           const parsed = Number.parseInt(value, 10);
           value = clamp(Number.isFinite(parsed) ? parsed : 28, 6, 300);
         }
+        if (property === "boxOpacity") value = clamp(Number(value) || 0, 0, 100);
+        if (property === "boxPadding" || property === "boxRadius") value = clamp(Number(value) || 0, 0, 60);
         if (property === "x") value = clamp(Number(value) || 0, 0, canvas.width);
         if (property === "y") value = clamp(Number(value) || 0, 0, canvas.height);
         if (property === "maxWidth") {
@@ -1166,6 +1589,11 @@
         }
         if (property === "coverEnabled") layer.cover.enabled = value;
         else if (property === "coverColor") layer.cover.color = value;
+        else if (property === "boxEnabled") layer.textBox.enabled = value;
+        else if (property === "boxColor") layer.textBox.color = value;
+        else if (property === "boxOpacity") layer.textBox.opacity = value;
+        else if (property === "boxPadding") layer.textBox.padding = value;
+        else if (property === "boxRadius") layer.textBox.radius = value;
         else layer[property] = value;
         if (property === "x" || property === "align") {
           const widthLimit = maxWidthLimit(layer);
@@ -1180,6 +1608,20 @@
         if (property === "maxWidth") controls.maxWidth.value = value;
         if (property === "coverEnabled") controls.coverEnabled.checked = value;
         if (property === "coverColor") controls.coverColor.value = value;
+        if (property === "boxEnabled") controls.boxEnabled.checked = value;
+        if (property === "boxColor") controls.boxColor.value = value;
+        if (property === "boxOpacity") {
+          controls.boxOpacity.value = value;
+          $("#textBoxOpacityValue").textContent = `${value}%`;
+        }
+        if (property === "boxPadding") {
+          controls.boxPadding.value = value;
+          $("#textBoxPaddingValue").textContent = `${value} px`;
+        }
+        if (property === "boxRadius") {
+          controls.boxRadius.value = value;
+          $("#textBoxRadiusValue").textContent = `${value} px`;
+        }
         updateLayerList();
         render();
         updateHistoryControls();
@@ -1223,9 +1665,10 @@
         $("#selectTool").setAttribute("aria-pressed", String(tool === "select"));
         $("#drawTool").setAttribute("aria-pressed", String(tool === "draw"));
         $("#panTool").setAttribute("aria-pressed", String(tool === "pan"));
+        $("#imageTool").setAttribute("aria-pressed", String(tool === "image"));
         $("#sampleColorButton").setAttribute("aria-pressed", String(tool === "eyedropper"));
         $("#textColorEyedropper").setAttribute("aria-pressed", String(tool === "textEyedropper"));
-        canvas.style.cursor = tool === "draw" || samplingTool ? "crosshair" : tool === "pan" ? "grab" : "default";
+        canvas.style.cursor = tool === "draw" || samplingTool ? "crosshair" : tool === "pan" ? "grab" : tool === "image" ? "move" : "default";
         render();
       }
 
@@ -1268,9 +1711,14 @@
       }
 
       function displayLoadedImage(fileName) {
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
+        const width = state.targetWidth || image.naturalWidth;
+        const height = state.targetHeight || image.naturalHeight;
+        canvas.width = width;
+        canvas.height = height;
+        state.targetWidth = width;
+        state.targetHeight = height;
         state.loaded = true;
+        $("#canvasSurface").style.display = "block";
         canvas.style.display = "block";
         $("#emptyState").classList.add("hidden");
         $("#saveButton").disabled = false;
@@ -1281,7 +1729,8 @@
         $("#zoomOut").disabled = false;
         $("#statusDot").classList.add("ready");
         $("#statusText").textContent = fileName;
-        $("#imageDimensions").textContent = `${canvas.width.toLocaleString()} × ${canvas.height.toLocaleString()} px · PNG export · 2×`;
+        syncFrameControls();
+        syncExportControls();
       }
 
       async function loadImage(file) {
@@ -1303,6 +1752,13 @@
           state.imageUrl = url;
           state.imageKey = imageKey;
           image = loadedImage;
+          if (state.targetPreset === "source") {
+            state.targetWidth = loadedImage.naturalWidth;
+            state.targetHeight = loadedImage.naturalHeight;
+          }
+          state.imageScale = 1;
+          state.imageOffsetX = 0;
+          state.imageOffsetY = 0;
           state.layers = [];
           state.strokes = [];
           state.history = [];
@@ -1337,46 +1793,53 @@
         recordHistory("Edits reset");
       }
 
-      function createExportBlob() {
+      function createExportBlob(format) {
         return new Promise((resolve, reject) => {
           if (!state.loaded) {
             reject(new Error("Open an image before exporting."));
             return;
           }
           const output = document.createElement("canvas");
-          output.width = canvas.width * 2;
-          output.height = canvas.height * 2;
+          output.width = canvas.width;
+          output.height = canvas.height;
           const outputContext = output.getContext("2d");
           if (!outputContext) {
-            reject(new Error("PNG export is unavailable in this browser."));
+            reject(new Error("Image export is unavailable in this browser."));
             return;
           }
-          outputContext.scale(2, 2);
-          outputContext.drawImage(image, 0, 0, canvas.width, canvas.height);
+          const mimeType = format === "jpeg" ? "image/jpeg" : "image/png";
+          const quality = format === "jpeg" ? clamp(Number($("#jpegQuality").value), 0.1, 1) : undefined;
+          if (format === "jpeg") {
+            outputContext.fillStyle = "#ffffff";
+            outputContext.fillRect(0, 0, output.width, output.height);
+          }
+          drawSourceImage(outputContext);
           state.strokes.forEach((stroke) => drawStroke(outputContext, stroke));
           state.layers.forEach((layer) => drawLayer(layer, outputContext, false));
           output.toBlob((blob) => {
             if (blob) resolve(blob);
-            else reject(new Error("PNG export failed. Try an image with smaller dimensions."));
-          }, "image/png");
+            else reject(new Error(`${format.toUpperCase()} export failed. Try smaller canvas dimensions.`));
+          }, mimeType, quality);
         });
       }
 
-      async function savePng() {
+      async function saveImage() {
+        const format = $("#exportFormat").value;
+        const extension = format === "jpeg" ? "jpg" : "png";
         try {
-          const blob = await createExportBlob();
+          const blob = await createExportBlob(format);
           const url = URL.createObjectURL(blob);
           const link = document.createElement("a");
           link.href = url;
-          link.download = "canvas-studio.png";
+          link.download = `canvas-studio.${extension}`;
           link.hidden = true;
           document.body.append(link);
           link.click();
           link.remove();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          setNotice("High-resolution PNG saved.", false);
+          setNotice(`${format.toUpperCase()} saved at ${canvas.width} × ${canvas.height} px.`, false);
         } catch (error) {
-          setNotice(error.message || "PNG save failed.", true);
+          setNotice(error.message || `${format.toUpperCase()} save failed.`, true);
         }
       }
 
@@ -1386,9 +1849,9 @@
           return;
         }
         try {
-          const blob = await createExportBlob();
+          const blob = await createExportBlob("png");
           await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          setNotice("PNG copied to the clipboard.", false);
+          setNotice(`PNG copied (${canvas.width} × ${canvas.height} px).`, false);
         } catch (error) {
           setNotice(error.message || "Could not copy the image. Try Save instead.", true);
         }
@@ -1422,7 +1885,8 @@
           x: clamp(source.x + offset, 0, canvas.width),
           y: clamp(source.y + offset, 0, canvas.height),
           origin: { x: clamp(source.x + offset, 0, canvas.width), y: clamp(source.y + offset, 0, canvas.height) },
-          cover: { ...source.cover }
+          cover: { ...source.cover },
+          textBox: { ...source.textBox }
         };
         const widthLimit = maxWidthLimit(duplicate);
         duplicate.maxWidth = duplicate.maxWidthMode === "manual"
@@ -1433,6 +1897,19 @@
         controls.text.focus();
         controls.text.select();
         recordHistory("Layer duplicated", { x: duplicate.x, y: duplicate.y });
+      }
+
+      function moveSelectedLayer(direction) {
+        const index = state.layers.findIndex((layer) => layer.id === state.selectedLayer);
+        const destination = clamp(index + direction, 0, state.layers.length - 1);
+        if (index < 0 || destination === index) return;
+        checkpoint();
+        const [layer] = state.layers.splice(index, 1);
+        state.layers.splice(destination, 0, layer);
+        updateLayerList();
+        syncLayerControls();
+        render();
+        recordHistory(direction > 0 ? "Layer moved forward" : "Layer moved backward", { x: layer.x, y: layer.y });
       }
 
       function nudgeSelectedLayer(dx, dy) {
@@ -1454,6 +1931,38 @@
         recordHistory("Position reset", { x: layer.x, y: layer.y });
       }
 
+      $("#devicePreset").addEventListener("change", chooseDevicePreset);
+      $("#customWidth").addEventListener("input", scheduleCustomFrameSize);
+      $("#customHeight").addEventListener("input", scheduleCustomFrameSize);
+      $("#imageFrameMode").addEventListener("change", (event) => {
+        if (!state.loaded) return;
+        checkpoint();
+        state.frameMode = event.target.value;
+        render();
+        recordHistory(state.frameMode === "cover" ? "Image framing: cover" : "Image framing: contain");
+      });
+      $("#imageScale").addEventListener("input", (event) => {
+        if (!state.loaded) return;
+        undoControlEdit("Image scale changed");
+        state.imageScale = clamp(Number(event.target.value), 0.25, 4);
+        $("#imageScaleValue").textContent = `${Math.round(state.imageScale * 100)}%`;
+        render();
+      });
+      $("#imageScale").addEventListener("blur", finishControlEdit);
+      $("#resetImageFrameButton").addEventListener("click", () => {
+        if (!state.loaded) return;
+        checkpoint();
+        state.imageScale = 1;
+        state.imageOffsetX = 0;
+        state.imageOffsetY = 0;
+        syncFrameControls();
+        render();
+        recordHistory("Image framing reset");
+      });
+      $("#safeAreaEnabled").addEventListener("change", (event) => {
+        state.guidesEnabled = event.target.checked;
+        render();
+      });
       $("#fileInput").addEventListener("change", (event) => loadImage(event.target.files[0]));
       document.querySelectorAll(".upload-zone").forEach((label) => {
         label.addEventListener("keydown", (event) => {
@@ -1463,8 +1972,16 @@
           }
         });
       });
-      $("#saveButton").addEventListener("click", savePng);
+      $("#saveButton").addEventListener("click", saveImage);
       $("#copyButton").addEventListener("click", copyPng);
+      $("#exportFormat").addEventListener("change", () => {
+        syncExportControls();
+        const format = $("#exportFormat").value.toUpperCase();
+        setNotice(`${format} export selected${state.loaded ? ` · ${canvas.width} × ${canvas.height} px` : ""}.`, false);
+      });
+      $("#jpegQuality").addEventListener("input", (event) => {
+        $("#jpegQualityValue").textContent = `${Math.round(Number(event.target.value) * 100)}%`;
+      });
       $("#themeButton").addEventListener("click", () => {
         const dark = document.body.classList.toggle("dark");
         $("#themeButton").setAttribute("aria-pressed", String(dark));
@@ -1492,6 +2009,8 @@
       $("#addLayerButton").addEventListener("click", () => addLayer());
       $("#deleteLayerButton").addEventListener("click", deleteSelectedLayer);
       $("#duplicateLayerButton").addEventListener("click", duplicateSelectedLayer);
+      $("#moveLayerUpButton").addEventListener("click", () => moveSelectedLayer(1));
+      $("#moveLayerDownButton").addEventListener("click", () => moveSelectedLayer(-1));
       $("#sizeDecrease").addEventListener("click", () => {
         const layer = selectedLayer();
         if (!layer) return;
@@ -1513,6 +2032,7 @@
       $("#selectTool").addEventListener("click", () => setTool("select"));
       $("#drawTool").addEventListener("click", () => setTool("draw"));
       $("#panTool").addEventListener("click", () => setTool("pan"));
+      $("#imageTool").addEventListener("click", () => setTool("image"));
       $("#zoomIn").addEventListener("click", () => setZoom(state.zoom * 1.15, true));
       $("#zoomOut").addEventListener("click", () => setZoom(state.zoom / 1.15, true));
       $("#fitButton").addEventListener("click", fitCanvas);
@@ -1554,11 +2074,32 @@
         updateFromControl("coverEnabled", event.target.checked);
         recordHistory(event.target.checked ? "Cover patch enabled" : "Cover patch disabled");
       });
+      controls.boxEnabled.addEventListener("change", (event) => {
+        checkpoint();
+        updateFromControl("boxEnabled", event.target.checked);
+        recordHistory(event.target.checked ? "Text box enabled" : "Text box disabled");
+      });
+      controls.boxColor.addEventListener("input", (event) => {
+        undoControlEdit("Text box color changed");
+        updateFromControl("boxColor", event.target.value);
+      });
+      controls.boxOpacity.addEventListener("input", (event) => {
+        undoControlEdit("Text box opacity changed");
+        updateFromControl("boxOpacity", event.target.value);
+      });
+      controls.boxPadding.addEventListener("input", (event) => {
+        undoControlEdit("Text box padding changed");
+        updateFromControl("boxPadding", event.target.value);
+      });
+      controls.boxRadius.addEventListener("input", (event) => {
+        undoControlEdit("Text box radius changed");
+        updateFromControl("boxRadius", event.target.value);
+      });
       controls.maxWidth.addEventListener("change", (event) => {
         undoControlEdit("Auto-fit width changed");
         updateFromControl("maxWidth", event.target.value);
       });
-      [controls.text, controls.size, controls.color, controls.coverColor, controls.x, controls.y, controls.maxWidth].forEach((control) => {
+      [controls.text, controls.size, controls.color, controls.coverColor, controls.boxColor, controls.boxOpacity, controls.boxPadding, controls.boxRadius, controls.x, controls.y, controls.maxWidth].forEach((control) => {
         control.addEventListener("blur", finishControlEdit);
       });
       [[controls.family, "family"], [controls.weight, "weight"], [controls.align, "align"]].forEach(([control, property]) => {
@@ -1603,6 +2144,18 @@
           render();
           return;
         }
+        if (state.tool === "image") {
+          state.imageDragging = true;
+          state.imageDragMoved = false;
+          state.imageDragCheckpointed = false;
+          state.imageDragStart = {
+            x: point.x,
+            y: point.y,
+            offsetX: state.imageOffsetX,
+            offsetY: state.imageOffsetY
+          };
+          return;
+        }
         const hit = layerAt(point);
         if (hit) {
           checkpoint();
@@ -1624,7 +2177,19 @@
           return;
         }
         const point = canvasPoint(event);
-        if (state.activeStroke) {
+        if (state.imageDragging && state.imageDragStart) {
+          const deltaX = point.x - state.imageDragStart.x;
+          const deltaY = point.y - state.imageDragStart.y;
+          if (!state.imageDragMoved && Math.hypot(deltaX, deltaY) <= 4) return;
+          if (!state.imageDragCheckpointed) {
+            checkpoint();
+            state.imageDragCheckpointed = true;
+          }
+          state.imageDragMoved = true;
+          state.imageOffsetX = state.imageDragStart.offsetX + deltaX;
+          state.imageOffsetY = state.imageDragStart.offsetY + deltaY;
+          render();
+        } else if (state.activeStroke) {
           state.activeStroke.points.push(point);
           render();
         } else if (state.draggingLayer) {
@@ -1654,17 +2219,24 @@
         }
         const stroke = state.activeStroke;
         const movedLayer = state.draggingLayer && state.dragMoved ? selectedLayer() : null;
+        const movedImage = state.imageDragging && state.imageDragMoved;
         state.activeStroke = null;
         state.draggingLayer = false;
         state.dragMoved = false;
         state.layerPointerOrigin = null;
+        state.imageDragging = false;
+        state.imageDragStart = null;
+        state.imageDragCheckpointed = false;
+        state.imageDragMoved = false;
         state.panning = false;
         state.pointerStart = null;
         if (state.tool === "pan") canvas.style.cursor = "grab";
+        else if (state.tool === "image") canvas.style.cursor = "move";
         if (stroke && stroke.points.length) {
           recordHistory("Brush stroke", stroke.points[stroke.points.length - 1]);
         }
         if (movedLayer) recordHistory("Position adjusted", { x: movedLayer.x, y: movedLayer.y });
+        if (movedImage) recordHistory("Image repositioned", { x: canvas.width / 2, y: canvas.height / 2 });
       }
       canvas.addEventListener("pointerup", endPointer);
       canvas.addEventListener("pointercancel", endPointer);
