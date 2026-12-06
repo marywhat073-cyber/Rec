@@ -128,6 +128,8 @@
       width: 100%; min-width: 0; height: 36px; padding: 0 9px;
       border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--control); font-size: 12px;
     }
+    .field input[type="checkbox"] { width: 17px; height: 17px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; accent-color: var(--accent); }
+    .toggle-field { display: flex; align-items: center; justify-content: space-between; }
     .field textarea { height: 72px; padding: 9px; resize: vertical; }
     .field input[type="color"] { width: 100%; height: 36px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--control); }
     .field input[type="range"] { width: 100%; accent-color: var(--accent); }
@@ -260,9 +262,17 @@
                 <div class="field"><label for="positionY">Y position (px)</label><input id="positionY" type="number" min="0" step="1" disabled></div>
               </div>
             </div>
+            <div class="field full toggle-field">
+              <label for="autoFitWidth">Auto-fit width</label>
+              <input id="autoFitWidth" type="checkbox" checked disabled>
+            </div>
+            <div class="field full">
+              <label for="maxTextWidth">Maximum text width (px)</label>
+              <input id="maxTextWidth" type="number" min="1" step="1" value="1" disabled>
+            </div>
           </div>
           <div class="layer-actions"><button class="button danger" id="deleteLayerButton" type="button" disabled>Delete text</button></div>
-          <p class="hint">Drag selected text on the image, or enter its exact X / Y position.</p>
+          <p class="hint">Click text to edit or blank space to add. Auto-fit keeps text within its maximum width. Drag a layer or enter its exact X / Y position.</p>
         </section>
 
         <section class="panel section">
@@ -300,12 +310,14 @@
       const controls = {
         text: $("#layerText"), family: $("#fontFamily"), size: $("#fontSize"),
         weight: $("#fontWeight"), color: $("#textColor"), align: $("#textAlign"),
-        x: $("#positionX"), y: $("#positionY")
+        x: $("#positionX"), y: $("#positionY"), autoFit: $("#autoFitWidth"),
+        maxWidth: $("#maxTextWidth")
       };
       const state = {
         loaded: false, zoom: 1, fitZoom: 1, tool: "select", spacePan: false,
         layers: [], selectedLayer: null, strokes: [], activeStroke: null,
-        draggingLayer: false, panning: false, pointerStart: null,
+        draggingLayer: false, dragMoved: false, layerPointerOrigin: null,
+        panning: false, pointerStart: null,
         imageUrl: null, history: [], editingControl: false, previousTool: "select"
       };
 
@@ -384,34 +396,54 @@
         return `${layer.weight} ${layer.size}px ${layer.family}`;
       }
 
-      function layerBounds(layer) {
-        ctx.save();
-        ctx.font = fontFor(layer);
-        ctx.textAlign = layer.align;
+      function defaultMaxWidth(x, align) {
+        if (align === "right") return Math.max(1, x);
+        if (align === "center") return Math.max(1, Math.min(x, canvas.width - x) * 2);
+        return Math.max(1, canvas.width - x);
+      }
+
+      function maxWidthLimit(layer) {
+        return Math.min(canvas.width, defaultMaxWidth(layer.x, layer.align));
+      }
+
+      function layoutLayer(layer, context) {
+        const maxWidth = clamp(Number(layer.maxWidth) || maxWidthLimit(layer), 1, maxWidthLimit(layer));
+        context.save();
+        context.font = fontFor(layer);
         const lines = layer.text.split("\n");
-        const width = Math.max(0, ...lines.map((line) => ctx.measureText(line || " ").width));
+        const width = Math.max(0, ...lines.map((line) => {
+          const lineWidth = context.measureText(line).width;
+          return layer.autoFit === false ? lineWidth : Math.min(lineWidth, maxWidth);
+        }));
+        context.restore();
         const left = layer.align === "center" ? layer.x - width / 2
           : layer.align === "right" ? layer.x - width : layer.x;
-        ctx.restore();
-        return { left, top: layer.y, width, height: Math.max(1, lines.length) * layer.size * 1.2 };
+        return { left, top: layer.y, width, height: Math.max(1, lines.length) * layer.size * 1.2, lines, maxWidth };
+      }
+
+      function layerBounds(layer) {
+        const layout = layoutLayer(layer, ctx);
+        return { left: layout.left, top: layout.top, width: layout.width, height: layout.height };
       }
 
       function drawLayer(layer, context, showSelection) {
+        const layout = layoutLayer(layer, context);
         context.save();
         context.font = fontFor(layer);
         context.fillStyle = layer.color;
         context.textAlign = layer.align;
         context.textBaseline = "top";
-        layer.text.split("\n").forEach((line, index) => {
-          context.fillText(line, layer.x, layer.y + index * layer.size * 1.2);
+        layout.lines.forEach((line, index) => {
+          const y = layer.y + index * layer.size * 1.2;
+          if (layer.autoFit === false) context.fillText(line, layer.x, y);
+          else context.fillText(line, layer.x, y, layout.maxWidth);
         });
         if (showSelection && layer.id === state.selectedLayer && state.tool === "select") {
-          const bounds = layerBounds(layer);
           const pad = Math.max(3, layer.size * 0.1);
           context.setLineDash([Math.max(3, layer.size * 0.16), Math.max(2, layer.size * 0.1)]);
           context.lineWidth = Math.max(1, canvas.width / 1200);
           context.strokeStyle = "#5548e8";
-          context.strokeRect(bounds.left - pad, bounds.top - pad, bounds.width + pad * 2, bounds.height + pad * 2);
+          context.strokeRect(layout.left - pad, layout.top - pad, layout.width + pad * 2, layout.height + pad * 2);
         }
         context.restore();
       }
@@ -484,6 +516,8 @@
           controls.text.value = "";
           controls.x.value = "";
           controls.y.value = "";
+          controls.autoFit.checked = true;
+          controls.maxWidth.value = "";
           return;
         }
         controls.text.value = layer.text;
@@ -494,16 +528,20 @@
         controls.align.value = layer.align;
         controls.x.value = Math.round(layer.x);
         controls.y.value = Math.round(layer.y);
+        controls.autoFit.checked = layer.autoFit !== false;
+        controls.maxWidth.max = maxWidthLimit(layer);
+        controls.maxWidth.value = Math.round(layer.maxWidth || defaultMaxWidth(layer.x, layer.align));
       }
 
       function selectLayer(id) {
+        state.editingControl = false;
         state.selectedLayer = id;
         updateLayerList();
         syncLayerControls();
         render();
       }
 
-      function addLayer() {
+      function addLayer(position, initialText) {
         if (!state.loaded) {
           setNotice("Open an image before adding text.", true);
           return;
@@ -511,21 +549,25 @@
         checkpoint();
         const index = state.layers.length + 1;
         const source = selectedLayer();
+        const x = position ? clamp(position.x, 0, canvas.width) : source ? source.x : Math.round(canvas.width / 2);
+        const y = position ? clamp(position.y, 0, canvas.height) : source ? source.y : Math.round(canvas.height / 2);
+        const align = source ? source.align : "center";
         const layer = {
           id: `text-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          name: `Text ${index}`, text: "New text",
-          x: source ? source.x : Math.round(canvas.width / 2),
-          y: source ? source.y : Math.round(canvas.height / 2),
+          name: `Text ${index}`, text: initialText === undefined ? "New text" : initialText,
+          x, y,
           size: source ? source.size : Math.max(12, Math.round(canvas.width / 24)),
           family: source ? source.family : "Arial, sans-serif",
           weight: source ? source.weight : "400",
           color: source ? source.color : "#20242c",
-          align: source ? source.align : "center"
+          align, autoFit: source ? source.autoFit !== false : true,
+          maxWidth: position ? defaultMaxWidth(x, align) : source ? source.maxWidth : defaultMaxWidth(x, align),
+          maxWidthMode: position ? "auto" : source ? source.maxWidthMode || "auto" : "auto"
         };
         state.layers.push(layer);
         selectLayer(layer.id);
         controls.text.focus();
-        controls.text.select();
+        if (initialText === undefined) controls.text.select();
       }
 
       function updateFromControl(property, value) {
@@ -537,10 +579,22 @@
         }
         if (property === "x") value = clamp(Number(value) || 0, 0, canvas.width);
         if (property === "y") value = clamp(Number(value) || 0, 0, canvas.height);
+        if (property === "maxWidth") {
+          const parsed = Number.parseInt(value, 10);
+          value = clamp(Number.isFinite(parsed) ? parsed : 1, 1, maxWidthLimit(layer));
+          layer.maxWidthMode = "manual";
+        }
         layer[property] = value;
+        if (property === "x" || property === "align") {
+          const widthLimit = maxWidthLimit(layer);
+          layer.maxWidth = layer.maxWidthMode === "manual" ? Math.min(layer.maxWidth, widthLimit) : widthLimit;
+          controls.maxWidth.max = widthLimit;
+          controls.maxWidth.value = Math.round(layer.maxWidth);
+        }
         if (property === "x") controls.x.value = Math.round(value);
         if (property === "y") controls.y.value = Math.round(value);
         if (property === "size") controls.size.value = value;
+        if (property === "maxWidth") controls.maxWidth.value = value;
         updateLayerList();
         render();
         updateHistoryControls();
@@ -555,14 +609,23 @@
       }
 
       function layerAt(point) {
+        let nearest = null;
+        let nearestDistance = Infinity;
         for (let index = state.layers.length - 1; index >= 0; index -= 1) {
           const layer = state.layers[index];
           const bounds = layerBounds(layer);
           const pad = Math.max(5, layer.size * 0.12);
           if (point.x >= bounds.left - pad && point.x <= bounds.left + bounds.width + pad &&
               point.y >= bounds.top - pad && point.y <= bounds.top + bounds.height + pad) return layer;
+          const dx = Math.max(bounds.left - point.x, 0, point.x - bounds.left - bounds.width);
+          const dy = Math.max(bounds.top - point.y, 0, point.y - bounds.top - bounds.height);
+          const distance = Math.hypot(dx, dy);
+          if (distance <= clamp(layer.size * 0.45, 14, 48) && distance < nearestDistance) {
+            nearest = layer;
+            nearestDistance = distance;
+          }
         }
-        return null;
+        return nearest;
       }
 
       function setTool(tool) {
@@ -738,7 +801,7 @@
       });
       $("#undoButton").addEventListener("click", undo);
       $("#resetEditsButton").addEventListener("click", resetEdits);
-      $("#addLayerButton").addEventListener("click", addLayer);
+      $("#addLayerButton").addEventListener("click", () => addLayer());
       $("#deleteLayerButton").addEventListener("click", () => {
         if (!state.selectedLayer) return;
         checkpoint();
@@ -775,7 +838,15 @@
         undoControlEdit();
         updateFromControl("y", event.target.value);
       });
-      [controls.text, controls.size, controls.color, controls.x, controls.y].forEach((control) => {
+      controls.autoFit.addEventListener("change", (event) => {
+        checkpoint();
+        updateFromControl("autoFit", event.target.checked);
+      });
+      controls.maxWidth.addEventListener("change", (event) => {
+        undoControlEdit();
+        updateFromControl("maxWidth", event.target.value);
+      });
+      [controls.text, controls.size, controls.color, controls.x, controls.y, controls.maxWidth].forEach((control) => {
         control.addEventListener("blur", () => { state.editingControl = false; });
       });
       [[controls.family, "family"], [controls.weight, "weight"], [controls.align, "align"]].forEach(([control, property]) => {
@@ -819,9 +890,11 @@
           checkpoint();
           selectLayer(hit.id);
           state.draggingLayer = true;
+          state.dragMoved = false;
+          state.layerPointerOrigin = { x: event.clientX, y: event.clientY };
           state.pointerStart = { x: point.x - hit.x, y: point.y - hit.y };
         } else {
-          selectLayer(null);
+          addLayer(point, "");
         }
       });
 
@@ -837,10 +910,17 @@
           state.activeStroke.points.push(point);
           render();
         } else if (state.draggingLayer) {
+          if (!state.dragMoved &&
+              Math.hypot(event.clientX - state.layerPointerOrigin.x, event.clientY - state.layerPointerOrigin.y) <= 4) return;
+          state.dragMoved = true;
           const layer = selectedLayer();
           if (!layer) return;
           layer.x = clamp(point.x - state.pointerStart.x, 0, canvas.width);
           layer.y = clamp(point.y - state.pointerStart.y, 0, canvas.height);
+          const widthLimit = maxWidthLimit(layer);
+          layer.maxWidth = layer.maxWidthMode === "manual" ? Math.min(layer.maxWidth, widthLimit) : widthLimit;
+          controls.maxWidth.max = widthLimit;
+          controls.maxWidth.value = Math.round(layer.maxWidth);
           controls.x.value = Math.round(layer.x);
           controls.y.value = Math.round(layer.y);
           render();
@@ -849,9 +929,15 @@
         }
       });
 
-      function endPointer() {
+      function endPointer(event) {
+        if (state.draggingLayer && !state.dragMoved && event.type === "pointerup") {
+          controls.text.focus();
+          controls.text.select();
+        }
         state.activeStroke = null;
         state.draggingLayer = false;
+        state.dragMoved = false;
+        state.layerPointerOrigin = null;
         state.panning = false;
         state.pointerStart = null;
         if (state.tool === "pan") canvas.style.cursor = "grab";
