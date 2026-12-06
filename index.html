@@ -190,7 +190,10 @@
       border-radius: 8px; color: var(--ink); background: var(--control); font-size: 14px;
     }
     .quick-edit-label { color: var(--muted); font-size: 11px; font-weight: 700; }
-    .quick-edit-bar .button { min-height: 38px; white-space: nowrap; }
+    .quick-edit-bar .button {
+      min-height: 40px; flex: 0 0 auto; padding: 0 17px; font-size: 13px;
+      line-height: 1.4; white-space: nowrap;
+    }
     .mobile-tabs { display: none; }
     .mobile-panel-sheet { display: contents; }
     .text-box-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); }
@@ -345,7 +348,7 @@
       .mobile-tabs .button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
       .quick-edit-bar { right: 8px; bottom: 8px; left: 8px; gap: 5px; padding: 5px; }
       .quick-edit-bar input { height: 40px; font-size: 16px; }
-      .quick-edit-bar .button { min-height: 40px; padding: 0 8px; font-size: 11px; }
+      .quick-edit-bar .button { min-height: 40px; padding: 0 12px; font-size: 12px; line-height: 1.45; }
       .history-overlay { z-index: 39; }
       .history-drawer { z-index: 40; }
     }
@@ -1052,7 +1055,8 @@
         panning: false, pointerStart: null, imageDragging: false, imageDragMoved: false, imageDragStart: null, imageDragCheckpointed: false,
         imageUrl: null, imageKey: null, imageRecords: new Map(),
         history: [], timeline: [], activeTimelineId: null, timelineSequence: 0,
-        editingControl: false, pendingHistoryLabel: null, previousTool: "select"
+        editingControl: false, pendingHistoryLabel: null, previousTool: "select",
+        selectionHidden: false, exporting: false
       };
 
       function clamp(value, min, max) {
@@ -1559,6 +1563,7 @@
         state.layers = JSON.parse(JSON.stringify(snapshot.layers));
         state.strokes = JSON.parse(JSON.stringify(snapshot.strokes));
         state.selectedLayer = snapshot.selectedLayer;
+        state.selectionHidden = false;
         state.history = [];
         state.activeStroke = null;
         state.draggingLayer = false;
@@ -1623,6 +1628,7 @@
         state.layers = previous.layers;
         state.strokes = previous.strokes;
         state.selectedLayer = previous.selectedLayer;
+        state.selectionHidden = false;
         if (previous.canvasWidth && previous.canvasHeight) {
           canvas.width = previous.canvasWidth;
           canvas.height = previous.canvasHeight;
@@ -1792,7 +1798,8 @@
           if (layer.autoFit === false) context.fillText(line, layer.x, y);
           else context.fillText(line, layer.x, y, layout.maxWidth);
         });
-        if (showSelection && layer.id === state.selectedLayer && state.tool === "select") {
+        if (showSelection && !state.selectionHidden && !state.exporting &&
+            layer.id === state.selectedLayer && state.tool === "select") {
           const bounds = layerBounds(layer);
           const pad = Math.max(3, layout.fontSize * 0.1);
           context.setLineDash([Math.max(3, layer.size * 0.16), Math.max(2, layer.size * 0.1)]);
@@ -1835,7 +1842,7 @@
       function updateTargetMarker() {
         const marker = $("#targetMarker");
         const layer = selectedLayer();
-        if (!state.loaded || !layer || state.tool !== "select") {
+        if (!state.loaded || !layer || state.tool !== "select" || state.selectionHidden || state.exporting) {
           marker.classList.add("hidden");
           return;
         }
@@ -1965,6 +1972,7 @@
       function selectLayer(id) {
         finishControlEdit();
         state.selectedLayer = id;
+        state.selectionHidden = false;
         const layer = selectedLayer();
         $("#quickTextInput").value = layer ? layer.text : "";
         updateLayerList();
@@ -2024,6 +2032,7 @@
       function updateFromControl(property, value) {
         const layer = selectedLayer();
         if (!layer) return;
+        state.selectionHidden = false;
         layer.textBox = layer.textBox || { enabled: false, color: "#ffffff", opacity: 85, padding: 8, radius: 6 };
         if (property === "size") {
           const parsed = Number.parseInt(value, 10);
@@ -2173,6 +2182,7 @@
           return;
         }
         finishControlEdit();
+        state.selectionHidden = true;
         render();
         updateLayerList();
         syncLayerControls();
@@ -2293,10 +2303,16 @@
         });
       }
 
+      function setExporting(exporting) {
+        state.exporting = exporting;
+        render();
+      }
+
       async function saveImage() {
         const format = $("#exportFormat").value;
         const extension = format === "jpeg" ? "jpg" : "png";
         try {
+          setExporting(true);
           const blob = await createExportBlob(format);
           const url = URL.createObjectURL(blob);
           const link = document.createElement("a");
@@ -2310,6 +2326,8 @@
           setNotice(`${format.toUpperCase()} saved at ${canvas.width} × ${canvas.height} px.`, false);
         } catch (error) {
           setNotice(error.message || `${format.toUpperCase()} save failed.`, true);
+        } finally {
+          setExporting(false);
         }
       }
 
@@ -2319,11 +2337,14 @@
           return;
         }
         try {
+          setExporting(true);
           const blob = await createExportBlob("png");
           await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
           setNotice(`PNG copied (${canvas.width} × ${canvas.height} px).`, false);
         } catch (error) {
           setNotice(error.message || "Could not copy the image. Try Save instead.", true);
+        } finally {
+          setExporting(false);
         }
       }
 
