@@ -144,6 +144,8 @@
     .field { display: grid; min-width: 0; gap: 6px; }
     .field.full { grid-column: 1 / -1; }
     .field label { color: var(--label); font-size: 11px; font-weight: 650; }
+    .text-confirm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .text-confirm-row .button { min-height: 32px; padding: 0 12px; }
     .field input:not([type="color"]), .field select, .field textarea {
       width: 100%; min-width: 0; height: 36px; padding: 0 9px;
       border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--control); font-size: 12px;
@@ -413,7 +415,13 @@
             <div><span class="eyebrow">02 · Style</span><h2 style="margin-top:5px">Selected text</h2></div>
           </div>
           <div class="fields">
-            <div class="field full"><label for="layerText">Text content</label><textarea id="layerText" disabled placeholder="Select or add a text layer"></textarea></div>
+            <div class="field full">
+              <div class="text-confirm-row">
+                <label for="layerText">Text content</label>
+                <button class="button primary" id="confirmTextButton" type="button" disabled>Confirm</button>
+              </div>
+              <textarea id="layerText" disabled placeholder="Select or add a text layer"></textarea>
+            </div>
             <div class="field full"><label for="fontFamily">Font family</label>
               <select id="fontFamily" disabled>
                 <option value="Arial, sans-serif">Arial</option>
@@ -533,7 +541,7 @@
             </div>
           </div>
           <div class="layer-actions" style="gap:8px">
-            <button class="button" id="copyButton" type="button" disabled>Copy PNG</button>
+            <button class="button" id="copyButton" type="button" title="Copy PNG to clipboard" disabled>Copy</button>
             <button class="button primary" id="saveButton" type="button" disabled>Save PNG</button>
           </div>
           <p class="hint">Choose Brush to retouch with color and size, or pick a color from the canvas. Choose Pan or hold Space to move around a zoomed image.</p>
@@ -1692,6 +1700,7 @@
       function syncLayerControls() {
         const layer = selectedLayer();
         Object.values(controls).forEach((control) => { control.disabled = !layer; });
+        $("#confirmTextButton").disabled = !layer;
         $("#deleteLayerButton").disabled = !layer;
         $("#duplicateLayerButton").disabled = !layer;
         const layerIndex = layer ? state.layers.findIndex((candidate) => candidate.id === layer.id) : -1;
@@ -1940,6 +1949,20 @@
         state.editingControl = false;
         state.pendingHistoryLabel = null;
         recordHistory(label);
+      }
+
+      function confirmTextEdit() {
+        const layer = selectedLayer();
+        if (!layer) {
+          setNotice("Select a text layer before confirming.", true);
+          return;
+        }
+        finishControlEdit();
+        render();
+        updateLayerList();
+        syncLayerControls();
+        focusCanvasAt({ x: layer.x, y: layer.y });
+        setNotice(`${layer.name} confirmed. Review the preview before saving or copying.`, false);
       }
 
       function displayLoadedImage(fileName) {
@@ -2206,6 +2229,7 @@
       });
       $("#saveButton").addEventListener("click", saveImage);
       $("#copyButton").addEventListener("click", copyPng);
+      $("#confirmTextButton").addEventListener("click", confirmTextEdit);
       $("#exportFormat").addEventListener("change", () => {
         syncExportControls();
         const format = $("#exportFormat").value.toUpperCase();

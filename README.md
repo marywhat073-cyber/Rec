@@ -11,9 +11,9 @@ The welcome gate is a client-side convenience only; it is not authentication for
 
 1. Select **Open image** or drop an image onto the canvas.
 2. Choose a device preset or enter custom dimensions to set the exact canvas and export size. Use **Cover** or **Contain**, the scale control, or the **Image** tool to frame and reposition the source image. The safe-area guide is preview-only and is excluded from exports.
-3. Click an image spot to add text, or click an existing layer to quick-edit it. New text layers sample an approximate font size and background color for an optional cover patch. Adjust the font (including Noto Sans Myanmar), size, weight, color, alignment, auto-fit width, and X/Y anchor position.
+3. Click an image spot to add text, or click an existing layer to quick-edit it. New text layers sample an approximate font size and background color for an optional cover patch. Adjust the font (including Noto Sans Myanmar), size, weight, color, alignment, auto-fit width, and X/Y anchor position, then choose **Confirm** to finish the edit and focus its canvas preview.
 4. Use the text-box styling, nudge arrows, size buttons, layer ordering, duplicate, visibility, and reset-position controls to manage layers. Select **Pick text color** to sample text on the canvas, or choose **Brush** and **Pick brush color** for freehand retouching.
-5. Choose **Copy PNG** to copy the image to the clipboard, or select PNG/JPG and **Save** to download at the exact canvas dimensions. JPEG quality is adjustable.
+5. After inspecting the preview, choose **Copy** to copy the PNG to the clipboard, or select PNG/JPG and **Save** to download at the exact canvas dimensions. JPEG quality is adjustable.
 6. Use **Undo** and **Reset edits** as needed. Open **မှတ်တမ်း (History)** to jump to a checkpoint recorded in the current editor session, including image uploads, text/layer changes, cover patches, and brush strokes; clear the log when desired.
 7. The welcome and editor backgrounds randomly shuffle through the root `bg-video-1.mp4` to `bg-video-10.mp4` files and `bg-video.mp4` when available. The editor also recognizes existing `bg-video-#.mp4.mp4` names. Clips crossfade; missing or unsupported videos fall back to the background images and gradient. The theme and platform background have separate toggles.
 
