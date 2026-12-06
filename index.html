@@ -168,6 +168,31 @@
     .range-value { color: var(--muted); font-variant-numeric: tabular-nums; }
     .canvas-surface { position: relative; display: none; flex: none; line-height: 0; }
     #guideCanvas { position: absolute; inset: 0; display: none; width: 100%; height: 100%; pointer-events: none; }
+    .target-marker {
+      position: absolute; z-index: 3; width: 24px; height: 24px; transform: translate(-50%, -50%);
+      border: 1px solid #5548e8; border-radius: 50%; pointer-events: none;
+      box-shadow: 0 0 0 2px #ffffffb8, 0 1px 5px #11152280;
+    }
+    .target-marker::before, .target-marker::after {
+      position: absolute; top: 50%; left: 50%; content: ""; background: #5548e8;
+      box-shadow: 0 0 0 1px #ffffffb8;
+    }
+    .target-marker::before { width: 32px; height: 1px; transform: translate(-50%, -50%); }
+    .target-marker::after { width: 1px; height: 32px; transform: translate(-50%, -50%); }
+    .quick-edit-bar {
+      position: absolute; z-index: 4; right: 12px; bottom: 12px; left: 12px; display: flex;
+      align-items: center; gap: 7px; padding: 7px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--panel); background: color-mix(in srgb, var(--panel) 94%, transparent);
+      box-shadow: 0 6px 22px #11152230;
+    }
+    .quick-edit-bar input {
+      min-width: 0; height: 38px; flex: 1; padding: 0 10px; border: 1px solid var(--line);
+      border-radius: 8px; color: var(--ink); background: var(--control); font-size: 14px;
+    }
+    .quick-edit-label { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .quick-edit-bar .button { min-height: 38px; white-space: nowrap; }
+    .mobile-tabs { display: none; }
+    .mobile-panel-sheet { display: contents; }
     .text-box-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); }
     .text-box-settings .field { min-width: 0; }
     .text-box-settings .field.full { grid-column: 1 / -1; }
@@ -284,6 +309,46 @@
       .pin-input { width: 56px; height: 64px; }
       .nudge-panel { align-items: flex-start; }
     }
+    @media (max-width: 768px) {
+      .app-shell { display: flex; width: 100%; height: 100vh; height: 100dvh; min-height: 0; flex-direction: column; overflow: hidden; padding: 7px; }
+      .topbar { flex: 0 0 auto; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+      .brand { gap: 7px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .brand h1 { font-size: 15px; }
+      .brand p { display: none; }
+      .top-actions { max-width: 100%; flex: 1; justify-content: flex-end; gap: 4px; }
+      .top-actions .button { min-height: 32px; padding: 0 7px; font-size: 10px; }
+      .top-actions .long-label, .top-actions .history-label { display: none; }
+      .top-actions .sound-label { display: inline; }
+      .workspace { display: grid; min-height: 0; flex: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; overflow: hidden; padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+      .editor-panel { display: flex; min-height: 0; height: 100%; flex-direction: column; }
+      .toolbar { min-height: 0; flex: 0 0 auto; flex-wrap: wrap; gap: 5px; padding: 6px; }
+      .tool-group { flex-wrap: wrap; gap: 4px; }
+      .toolbar .button { min-height: 32px; padding: 0 7px; font-size: 11px; }
+      .toolbar .button.icon-button { width: 32px; padding: 0; }
+      .zoom-controls { margin-left: auto; }
+      .zoom-controls .separator { display: none; }
+      .canvas-viewport { min-height: 0; height: auto; flex: 1; padding: 8px; }
+      .statusbar { min-height: 30px; flex: 0 0 auto; padding: 5px 8px; font-size: 10px; }
+      .sidebar { display: contents; }
+      .sidebar > .panel { position: fixed; z-index: 31; right: 8px; bottom: calc(58px + env(safe-area-inset-bottom)); left: 8px; display: none; max-height: min(52dvh, 520px); margin: 0; overflow: auto; border-radius: 14px; box-shadow: 0 8px 34px #10131a40; }
+      .sidebar > .panel.mobile-active-panel { display: block; }
+      .mobile-panel-sheet { display: none; }
+      .mobile-panel-sheet.mobile-active-panel { position: fixed; z-index: 31; right: 8px; bottom: calc(58px + env(safe-area-inset-bottom)); left: 8px; display: block; max-height: min(52dvh, 520px); overflow: auto; border-radius: 14px; box-shadow: 0 8px 34px #10131a40; }
+      .mobile-panel-sheet.mobile-active-panel .panel { margin: 0 0 8px; overflow: visible; }
+      .mobile-tabs {
+        position: fixed; z-index: 32; right: 0; bottom: 0; left: 0; display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--line); background: var(--panel); box-shadow: 0 -4px 18px #10131a18;
+      }
+      .mobile-tabs .button { min-width: 0; min-height: 44px; padding: 3px 4px; font-size: 11px; line-height: 1.15; }
+      .mobile-tabs .button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+      .quick-edit-bar { right: 8px; bottom: 8px; left: 8px; gap: 5px; padding: 5px; }
+      .quick-edit-bar input { height: 40px; font-size: 16px; }
+      .quick-edit-bar .button { min-height: 40px; padding: 0 8px; font-size: 11px; }
+      .history-overlay { z-index: 39; }
+      .history-drawer { z-index: 40; }
+    }
   </style>
 </head>
 <body>
@@ -322,6 +387,7 @@
         <button class="button" id="resetEditsButton" type="button" disabled>Reset edits</button>
         <button class="button" id="themeButton" type="button" aria-pressed="false">☾ <span class="long-label">Dark mode</span></button>
         <button class="button" id="backgroundButton" type="button" aria-pressed="true">▧ <span class="long-label">Hide background</span></button>
+        <button class="button" id="soundButton" type="button" aria-label="Mute background video sound" aria-pressed="true" title="Mute background video sound">♫ <span class="sound-label">Sound</span></button>
       </div>
     </header>
 
@@ -352,6 +418,12 @@
           <div class="canvas-surface" id="canvasSurface">
             <canvas id="imageCanvas" aria-label="Editable image canvas" tabindex="0"></canvas>
             <canvas id="guideCanvas" aria-hidden="true"></canvas>
+            <div class="target-marker hidden" id="targetMarker" aria-hidden="true"></div>
+          </div>
+          <div class="quick-edit-bar hidden" id="quickEditBar" role="group" aria-label="Quick edit selected text">
+            <label class="quick-edit-label" for="quickTextInput">Text</label>
+            <input id="quickTextInput" type="text" aria-label="Text content" autocomplete="off" placeholder="Type replacement text">
+            <button class="button primary" id="quickTextApplyButton" type="button">အတည်ပြု / Apply</button>
           </div>
         </div>
         <div class="statusbar">
@@ -361,7 +433,7 @@
       </section>
 
       <aside class="sidebar" aria-label="Editing controls">
-        <section class="panel section" aria-label="Device and framing">
+        <section class="panel section" id="devicePanel" aria-label="Device and framing">
           <div class="section-heading">
             <div><span class="eyebrow">Canvas</span><h2 style="margin-top:5px">Device preview</h2></div>
           </div>
@@ -402,7 +474,8 @@
           </div>
         </section>
 
-        <section class="panel section">
+        <div class="mobile-panel-sheet" id="textEditPanel">
+        <section class="panel section" id="elementsPanel">
           <div class="section-heading">
             <div><span class="eyebrow">01 · Elements</span><h2 style="margin-top:5px">Text layers</h2></div>
             <button class="button icon-button" id="addLayerButton" type="button" aria-label="Add text layer">＋</button>
@@ -410,7 +483,7 @@
           <div class="layer-list" id="layerList" aria-label="Text layers list"></div>
         </section>
 
-        <section class="panel section">
+        <section class="panel section" id="stylePanel">
           <div class="section-heading">
             <div><span class="eyebrow">02 · Style</span><h2 style="margin-top:5px">Selected text</h2></div>
           </div>
@@ -521,7 +594,9 @@
           <p class="hint">Click text to edit or blank space to add. New text gets a sampled cover patch; adjust its color or turn it off as needed.</p>
         </section>
 
-        <section class="panel section">
+        </div>
+
+        <section class="panel section" id="markupPanel">
           <div class="section-heading">
             <div><span class="eyebrow">03 · Mark up</span><h2 style="margin-top:5px">Freehand drawing</h2></div>
           </div>
@@ -549,6 +624,12 @@
         </section>
       </aside>
     </main>
+    <nav class="mobile-tabs" id="mobileTabs" role="tablist" aria-label="Editor controls">
+      <button class="button" type="button" role="tab" data-mobile-panel="text" aria-controls="textEditPanel" aria-selected="false">Text / Edit</button>
+      <button class="button" type="button" role="tab" data-mobile-panel="brush" aria-controls="markupPanel" aria-selected="false">Brush</button>
+      <button class="button" type="button" role="tab" data-mobile-panel="device" aria-controls="devicePanel" aria-selected="false">Device</button>
+      <button class="button" type="button" role="tab" data-mobile-panel="history" aria-controls="historyDrawer" aria-selected="false">History</button>
+    </nav>
     <div class="history-overlay hidden" id="historyOverlay"></div>
     <aside class="history-drawer hidden" id="historyDrawer" role="dialog" aria-modal="true" aria-labelledby="historyTitle" aria-hidden="true" tabindex="-1">
       <header class="history-heading">
@@ -595,6 +676,8 @@
       let lastBackgroundSource = "";
       let backgroundTransitionRequested = false;
       let backgroundRetryTimer = null;
+      let backgroundSoundEnabled = true;
+      let backgroundAudioUnlocked = false;
 
       function backgroundVideoEnabled() {
         return !document.body.classList.contains("background-hidden");
@@ -637,6 +720,7 @@
         clearBackgroundVideo(video);
         video.preload = "auto";
         video.muted = true;
+        video.volume = 0;
         video.playsInline = true;
         video.dataset.source = source;
         video.src = source;
@@ -672,8 +756,12 @@
         const video = backgroundVideos[index];
         const source = video.dataset.source;
         if (!source || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
-        Promise.resolve(video.play()).then(() => {
+        const activate = () => {
           if (video.dataset.source !== source || !backgroundVideoEnabled()) return;
+          if (backgroundSoundEnabled && backgroundAudioUnlocked) {
+            video.muted = false;
+            video.volume = 0.24;
+          }
           const previousIndex = activeBackgroundVideo;
           if (nextBackgroundVideo === index) nextBackgroundVideo = -1;
           if (initialBackgroundVideo === index) initialBackgroundVideo = -1;
@@ -691,8 +779,17 @@
           } else if (previousIndex < 0) {
             prepareNextBackgroundVideo();
           }
-        }).catch(() => {
-          scheduleBackgroundRetry(1400);
+        };
+        video.muted = !backgroundSoundEnabled;
+        video.volume = backgroundSoundEnabled ? 0.24 : 0;
+        Promise.resolve(video.play()).then(activate).catch(() => {
+          if (backgroundSoundEnabled && !video.muted) {
+            video.muted = true;
+            video.volume = 0;
+            Promise.resolve(video.play()).then(activate).catch(() => scheduleBackgroundRetry(1400));
+          } else {
+            scheduleBackgroundRetry(1400);
+          }
         });
       }
 
@@ -712,7 +809,51 @@
           return;
         }
         if (video.paused) {
+          video.muted = !backgroundSoundEnabled;
+          video.volume = backgroundSoundEnabled ? 0.24 : 0;
           Promise.resolve(video.play()).catch(() => scheduleBackgroundRetry(1400));
+        }
+      }
+
+      function updateSoundButton() {
+        const button = $("#soundButton");
+        button.setAttribute("aria-pressed", String(backgroundSoundEnabled));
+        button.setAttribute("aria-label", `${backgroundSoundEnabled ? "Mute" : "Enable"} background video sound`);
+        button.title = `${backgroundSoundEnabled ? "Mute" : "Enable"} background video sound`;
+        button.innerHTML = `${backgroundSoundEnabled ? "♫" : "🔇"} <span class="sound-label">Sound ${backgroundSoundEnabled ? "on" : "off"}</span>`;
+      }
+
+      function setBackgroundSoundEnabled(enabled) {
+        backgroundSoundEnabled = enabled;
+        if (enabled) backgroundAudioUnlocked = true;
+        backgroundVideos.forEach((video, index) => {
+          const isActive = index === activeBackgroundVideo;
+          video.muted = !enabled || !isActive;
+          video.volume = enabled && isActive ? 0.24 : 0;
+        });
+        updateSoundButton();
+        if (!enabled || !backgroundVideoEnabled()) return;
+        if (activeBackgroundVideo >= 0) {
+          const activeVideo = backgroundVideos[activeBackgroundVideo];
+          Promise.resolve(activeVideo.play()).catch(() => scheduleBackgroundRetry(1400));
+        } else if (initialBackgroundVideo >= 0) {
+          startBackgroundVideo(initialBackgroundVideo);
+        } else {
+          startInitialBackgroundVideo();
+        }
+      }
+
+      function unlockBackgroundAudio() {
+        if (backgroundAudioUnlocked) return;
+        backgroundAudioUnlocked = true;
+        if (!backgroundSoundEnabled || !backgroundVideoEnabled()) return;
+        const activeVideo = activeBackgroundVideo >= 0 ? backgroundVideos[activeBackgroundVideo] : null;
+        if (activeVideo) {
+          activeVideo.muted = false;
+          activeVideo.volume = 0.24;
+          Promise.resolve(activeVideo.play()).catch(() => scheduleBackgroundRetry(1400));
+        } else if (initialBackgroundVideo >= 0) {
+          startBackgroundVideo(initialBackgroundVideo);
         }
       }
 
@@ -799,6 +940,9 @@
         if (activeBackgroundVideo < 0) startInitialBackgroundVideo();
         else if (nextBackgroundVideo < 0) prepareNextBackgroundVideo();
       });
+      document.addEventListener("pointerdown", unlockBackgroundAudio, { once: true, capture: true });
+      document.addEventListener("keydown", unlockBackgroundAudio, { once: true, capture: true });
+      updateSoundButton();
       startInitialBackgroundVideo();
 
       function updateUnlockButton() {
@@ -1339,16 +1483,55 @@
         $("#historyDrawer").setAttribute("aria-hidden", "true");
         $("#historyOverlay").classList.add("hidden");
         $("#historyButton").setAttribute("aria-expanded", "false");
+        const historyTab = $('#mobileTabs [data-mobile-panel="history"]');
+        if (historyTab) historyTab.setAttribute("aria-selected", "false");
         if (restoreFocus !== false) $("#historyButton").focus();
       }
 
+      function closeMobilePanels() {
+        document.querySelectorAll(".mobile-panel-sheet, .sidebar > .panel").forEach((panel) => {
+          panel.classList.remove("mobile-active-panel");
+        });
+        document.querySelectorAll("#mobileTabs [data-mobile-panel]").forEach((tab) => {
+          tab.setAttribute("aria-selected", "false");
+        });
+      }
+
       function openHistory() {
+        closeMobilePanels();
         renderHistoryList();
         $("#historyDrawer").classList.remove("hidden");
         $("#historyDrawer").setAttribute("aria-hidden", "false");
         $("#historyOverlay").classList.remove("hidden");
         $("#historyButton").setAttribute("aria-expanded", "true");
+        const historyTab = $('#mobileTabs [data-mobile-panel="history"]');
+        if (historyTab && window.matchMedia("(max-width: 768px)").matches) {
+          historyTab.setAttribute("aria-selected", "true");
+        }
         $("#closeHistoryButton").focus();
+      }
+
+      function toggleMobilePanel(name) {
+        if (name === "history") {
+          if (!$("#historyDrawer").classList.contains("hidden")) closeHistory(false);
+          else openHistory();
+          return;
+        }
+        const targets = {
+          text: $("#textEditPanel"),
+          brush: $("#markupPanel"),
+          device: $("#devicePanel")
+        };
+        const target = targets[name];
+        if (!target) return;
+        const shouldClose = target.classList.contains("mobile-active-panel");
+        if (!$("#historyDrawer").classList.contains("hidden")) closeHistory(false);
+        closeMobilePanels();
+        if (!shouldClose) {
+          target.classList.add("mobile-active-panel");
+          const tab = $(`#mobileTabs [data-mobile-panel="${name}"]`);
+          if (tab) tab.setAttribute("aria-selected", "true");
+        }
       }
 
       function restoreHistoryEntry(id) {
@@ -1473,6 +1656,7 @@
         canvas.style.width = `${Math.round(canvas.width * state.zoom)}px`;
         canvas.style.height = `${Math.round(canvas.height * state.zoom)}px`;
         $("#zoomLabel").textContent = `${Math.round((state.zoom / state.fitZoom) * 100)}%`;
+        updateTargetMarker();
         requestAnimationFrame(() => {
           if (preserveCenter) {
             viewport.scrollLeft = centerX * canvas.clientWidth - viewport.clientWidth / 2;
@@ -1645,6 +1829,27 @@
         state.strokes.forEach((stroke) => drawStroke(ctx, stroke));
         state.layers.forEach((layer) => drawLayer(layer, ctx, true));
         drawSafeAreaGuide();
+        updateTargetMarker();
+      }
+
+      function updateTargetMarker() {
+        const marker = $("#targetMarker");
+        const layer = selectedLayer();
+        if (!state.loaded || !layer || state.tool !== "select") {
+          marker.classList.add("hidden");
+          return;
+        }
+        marker.style.left = `${layer.x * canvas.clientWidth / canvas.width}px`;
+        marker.style.top = `${layer.y * canvas.clientHeight / canvas.height}px`;
+        marker.classList.remove("hidden");
+      }
+
+      function updateQuickEditVisibility() {
+        const layer = selectedLayer();
+        const input = $("#quickTextInput");
+        const visible = Boolean(state.loaded && layer && state.tool === "select");
+        $("#quickEditBar").classList.toggle("hidden", !visible);
+        if (layer && input.value !== layer.text && document.activeElement !== input) input.value = layer.text;
       }
 
       function updateLayerList() {
@@ -1700,6 +1905,7 @@
       function syncLayerControls() {
         const layer = selectedLayer();
         Object.values(controls).forEach((control) => { control.disabled = !layer; });
+        updateQuickEditVisibility();
         $("#confirmTextButton").disabled = !layer;
         $("#deleteLayerButton").disabled = !layer;
         $("#duplicateLayerButton").disabled = !layer;
@@ -1714,6 +1920,7 @@
         document.querySelectorAll(".nudge-grid button").forEach((button) => { button.disabled = !layer; });
         if (!layer) {
           controls.text.value = "";
+          $("#quickTextInput").value = "";
           controls.x.value = "";
           controls.y.value = "";
           controls.autoFit.checked = true;
@@ -1732,6 +1939,7 @@
         }
         layer.textBox = layer.textBox || { enabled: false, color: "#ffffff", opacity: 85, padding: 8, radius: 6 };
         controls.text.value = layer.text;
+        updateQuickEditVisibility();
         controls.family.value = layer.family;
         controls.size.value = layer.size;
         controls.weight.value = layer.weight;
@@ -1757,6 +1965,8 @@
       function selectLayer(id) {
         finishControlEdit();
         state.selectedLayer = id;
+        const layer = selectedLayer();
+        $("#quickTextInput").value = layer ? layer.text : "";
         updateLayerList();
         syncLayerControls();
         render();
@@ -1806,8 +2016,8 @@
         };
         state.layers.push(layer);
         selectLayer(layer.id);
-        controls.text.focus();
-        if (initialText === undefined) controls.text.select();
+        $("#quickTextInput").focus();
+        if (initialText === undefined) $("#quickTextInput").select();
         recordHistory("Layer added", { x, y });
       }
 
@@ -1836,6 +2046,10 @@
         else if (property === "boxPadding") layer.textBox.padding = value;
         else if (property === "boxRadius") layer.textBox.radius = value;
         else layer[property] = value;
+        if (property === "text") {
+          if (controls.text.value !== layer.text) controls.text.value = layer.text;
+          if ($("#quickTextInput").value !== layer.text) $("#quickTextInput").value = layer.text;
+        }
         if (property === "x" || property === "align") {
           const widthLimit = maxWidthLimit(layer);
           layer.maxWidth = layer.maxWidthMode === "manual" ? Math.min(layer.maxWidth, widthLimit) : widthLimit;
@@ -1910,6 +2124,7 @@
         $("#sampleColorButton").setAttribute("aria-pressed", String(tool === "eyedropper"));
         $("#textColorEyedropper").setAttribute("aria-pressed", String(tool === "textEyedropper"));
         canvas.style.cursor = tool === "draw" || samplingTool ? "crosshair" : tool === "pan" ? "grab" : tool === "image" ? "move" : "default";
+        updateQuickEditVisibility();
         render();
       }
 
@@ -2149,8 +2364,8 @@
           : widthLimit;
         state.layers.push(duplicate);
         selectLayer(duplicate.id);
-        controls.text.focus();
-        controls.text.select();
+        $("#quickTextInput").focus();
+        $("#quickTextInput").select();
         recordHistory("Layer duplicated", { x: duplicate.x, y: duplicate.y });
       }
 
@@ -2249,6 +2464,10 @@
         $("#backgroundButton").innerHTML = `▧ <span class="long-label">${hidden ? "Show background" : "Hide background"}</span>`;
         setBackgroundVideoVisible(!hidden);
       });
+      $("#soundButton").addEventListener("click", () => setBackgroundSoundEnabled(!backgroundSoundEnabled));
+      document.querySelectorAll("#mobileTabs [data-mobile-panel]").forEach((tab) => {
+        tab.addEventListener("click", () => toggleMobilePanel(tab.dataset.mobilePanel));
+      });
       $("#sampleColorButton").addEventListener("click", () => {
         if (!state.loaded) return;
         setTool(state.tool === "eyedropper" ? state.previousTool : "eyedropper");
@@ -2301,6 +2520,19 @@
         undoControlEdit("Text edit");
         updateFromControl("text", event.target.value);
       });
+      $("#quickTextInput").addEventListener("input", (event) => {
+        if (!selectedLayer()) return;
+        undoControlEdit("Text edit");
+        updateFromControl("text", event.target.value);
+      });
+      $("#quickTextInput").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          confirmTextEdit();
+        }
+      });
+      $("#quickTextInput").addEventListener("blur", finishControlEdit);
+      $("#quickTextApplyButton").addEventListener("click", confirmTextEdit);
       controls.size.addEventListener("input", (event) => {
         undoControlEdit("Font size changed");
         updateFromControl("size", event.target.value);
@@ -2419,7 +2651,7 @@
           selectLayer(hit.id);
           state.draggingLayer = true;
           state.dragMoved = false;
-          state.layerPointerOrigin = { x: event.clientX, y: event.clientY };
+          state.layerPointerOrigin = { x: event.clientX, y: event.clientY, pointerType: event.pointerType };
           state.pointerStart = { x: point.x - hit.x, y: point.y - hit.y };
         } else {
           addLayer(point, "", sampleImageSpot(point));
@@ -2450,8 +2682,9 @@
           state.activeStroke.points.push(point);
           render();
         } else if (state.draggingLayer) {
+          const dragThreshold = state.layerPointerOrigin && state.layerPointerOrigin.pointerType === "touch" ? 9 : 4;
           if (!state.dragMoved &&
-              Math.hypot(event.clientX - state.layerPointerOrigin.x, event.clientY - state.layerPointerOrigin.y) <= 4) return;
+              Math.hypot(event.clientX - state.layerPointerOrigin.x, event.clientY - state.layerPointerOrigin.y) <= dragThreshold) return;
           state.dragMoved = true;
           const layer = selectedLayer();
           if (!layer) return;
@@ -2471,8 +2704,8 @@
 
       function endPointer(event) {
         if (state.draggingLayer && !state.dragMoved && event.type === "pointerup") {
-          controls.text.focus();
-          controls.text.select();
+          $("#quickTextInput").focus();
+          $("#quickTextInput").select();
         }
         const stroke = state.activeStroke;
         const movedLayer = state.draggingLayer && state.dragMoved ? selectedLayer() : null;
