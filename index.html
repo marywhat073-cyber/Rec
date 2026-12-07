@@ -250,6 +250,7 @@
     .mode-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 24px #20242c14; }
     .mode-card strong { font-size: 17px; }
     .mode-card-description { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .preset-slot-action { display: flex; justify-content: center; margin-top: 14px; }
     .category-workspace { margin-top: 8px; }
     .category-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .category-heading h2 { margin: 0; font-size: 18px; }
@@ -330,7 +331,7 @@
     body.dark .canvas-viewport { background-color: #222938; background-image: linear-gradient(45deg, #2d3443 25%, transparent 25%), linear-gradient(-45deg, #2d3443 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #2d3443 75%), linear-gradient(-45deg, transparent 75%, #2d3443 75%); }
     body.dark .empty-icon, body.dark .button:hover { background: var(--soft); }
     body.dark .layer-item:hover { background: #35334c; }
-    #fileInput, #categoryFileInput { display: none; }
+    #fileInput, #categoryFileInput, #localImageInput { display: none; }
     .upload-zone { display: inline-flex; }
 
     @media (max-width: 980px) {
@@ -448,19 +449,23 @@
         <button class="button" id="modeLockButton" type="button" aria-label="Lock and return to passcode">Lock</button>
       </header>
       <div class="mode-cards" id="modeCards" role="group" aria-label="Workspace modes">
-        <button class="mode-card" type="button" data-workspace-mode="pay">
-          <strong>Pay</strong>
-          <span class="mode-card-description">Open a service slot or add your own images.</span>
+        <button class="mode-card" type="button" data-workspace-mode="workspaceA">
+          <strong>Workspace A</strong>
+          <span class="mode-card-description">Open the local Slot A image, if available.</span>
         </button>
-        <button class="mode-card" type="button" data-workspace-mode="banking">
-          <strong>Banking</strong>
-          <span class="mode-card-description">Open a service slot or add your own images.</span>
+        <button class="mode-card" type="button" data-workspace-mode="workspaceB">
+          <strong>Workspace B</strong>
+          <span class="mode-card-description">Open the local Slot B image, if available.</span>
         </button>
         <button class="mode-card" type="button" data-workspace-mode="new">
-          <strong>New</strong>
-          <span class="mode-card-description">Start with an empty editor and choose any image to upload.</span>
+          <strong>New / Local Image</strong>
+          <span class="mode-card-description">Choose an image from this device and open it directly.</span>
         </button>
       </div>
+      <div class="preset-slot-action">
+        <button class="button" id="openSlotCButton" type="button">Open preset Slot C</button>
+      </div>
+      <input id="localImageInput" type="file" accept="image/*" aria-label="Choose a local image">
       <section class="category-workspace hidden" id="categoryWorkspace" aria-labelledby="categoryTitle">
         <header class="category-heading">
           <h2 id="categoryTitle">Your custom images</h2>
@@ -555,6 +560,20 @@
                 <option value="galaxy-plus" data-width="384" data-height="832">Android plus · 384 × 832</option>
                 <option value="custom">Custom dimensions</option>
               </select>
+            </div>
+            <div class="field full">
+              <label for="deviceFrame">Status bar device</label>
+              <select id="deviceFrame">
+                <option value="none">None</option>
+                <option value="iphone">iPhone</option>
+                <option value="android">Android</option>
+              </select>
+            </div>
+            <div class="fields" id="deviceStatusControls">
+              <div class="field"><label for="statusTime">Clock time</label><input id="statusTime" type="time" value="09:41" disabled></div>
+              <div class="field"><label for="statusSignal">Signal bars (1–5)</label><input id="statusSignal" type="number" min="1" max="5" step="1" value="4" disabled></div>
+              <div class="field toggle-field"><label for="statusWifi">Wi-Fi</label><input id="statusWifi" type="checkbox" checked disabled></div>
+              <div class="field"><label for="statusBattery">Battery (%)</label><input id="statusBattery" type="number" min="1" max="100" step="1" value="86" disabled></div>
             </div>
             <div class="position-fields">
               <div class="field"><label for="customWidth">Width (px)</label><input id="customWidth" type="number" min="1" max="8192" step="1" value="390" disabled></div>
@@ -765,7 +784,7 @@
       const unlockButton = $("#unlockButton");
       const backgroundVideos = [$("#backgroundVideoA"), $("#backgroundVideoB")];
       const backgroundVideoSources = [
-        ...Array.from({ length: 10 }, (_, index) => `./bg-video-${index + 1}.mp4`),
+        ...Array.from({ length: 15 }, (_, index) => `./bg-video-${index + 1}.mp4`),
         "./bg-video.mp4",
         ...Array.from({ length: 10 }, (_, index) => `./bg-video-${index + 1}.mp4.mp4`)
       ];
@@ -1178,6 +1197,7 @@
       const state = {
         loaded: false, zoom: 1, fitZoom: 1, tool: "select", spacePan: false,
         targetWidth: null, targetHeight: null, targetPreset: "source",
+        deviceFrame: "none", statusTime: "09:41", statusSignal: 4, statusWifi: true, statusBattery: 86,
         frameMode: "cover", imageScale: 1, imageOffsetX: 0, imageOffsetY: 0,
         guidesEnabled: false, targetSizeTimer: null,
         layers: [], selectedLayer: null, strokes: [], activeStroke: null,
@@ -1311,6 +1331,11 @@
         state.targetWidth = null;
         state.targetHeight = null;
         state.targetPreset = "source";
+        state.deviceFrame = "none";
+        state.statusTime = "09:41";
+        state.statusSignal = 4;
+        state.statusWifi = true;
+        state.statusBattery = 86;
         state.frameMode = "cover";
         state.imageScale = 1;
         state.imageOffsetX = 0;
@@ -1343,6 +1368,8 @@
         $("#fitButton").disabled = true;
         $("#sampleColorButton").disabled = true;
         $("#devicePreset").value = "source";
+        $("#deviceFrame").value = state.deviceFrame;
+        syncDeviceStatusControls();
         syncFrameControls();
         syncExportControls();
         updateLayerList();
@@ -1376,6 +1403,16 @@
         $("#imageScale").value = state.imageScale;
         $("#imageScaleValue").textContent = `${Math.round(state.imageScale * 100)}%`;
         $("#safeAreaEnabled").checked = state.guidesEnabled;
+      }
+
+      function syncDeviceStatusControls() {
+        const enabled = state.loaded && state.deviceFrame !== "none";
+        $("#deviceStatusControls").querySelectorAll("input").forEach((input) => { input.disabled = !enabled; });
+        $("#deviceFrame").value = state.deviceFrame;
+        $("#statusTime").value = state.statusTime;
+        $("#statusSignal").value = state.statusSignal;
+        $("#statusWifi").checked = state.statusWifi;
+        $("#statusBattery").value = state.statusBattery;
       }
 
       function updateCanvasStatus() {
@@ -1747,6 +1784,11 @@
           targetWidth: state.targetWidth,
           targetHeight: state.targetHeight,
           targetPreset: state.targetPreset,
+          deviceFrame: state.deviceFrame,
+          statusTime: state.statusTime,
+          statusSignal: state.statusSignal,
+          statusWifi: state.statusWifi,
+          statusBattery: state.statusBattery,
           frameMode: state.frameMode,
           imageScale: state.imageScale,
           imageOffsetX: state.imageOffsetX,
@@ -1853,6 +1895,11 @@
         state.targetHeight = snapshot.targetHeight;
         state.targetPreset = snapshot.targetPreset || "source";
         $("#devicePreset").value = state.targetPreset;
+        state.deviceFrame = snapshot.deviceFrame || "none";
+        state.statusTime = snapshot.statusTime || "09:41";
+        state.statusSignal = snapshot.statusSignal || 4;
+        state.statusWifi = snapshot.statusWifi !== false;
+        state.statusBattery = snapshot.statusBattery || 86;
         state.frameMode = snapshot.frameMode || "cover";
         state.imageScale = snapshot.imageScale || 1;
         state.imageOffsetX = snapshot.imageOffsetX || 0;
@@ -1873,6 +1920,7 @@
         $("#brushSizeValue").textContent = `${snapshot.brushSize} px`;
         displayLoadedImage(record.name);
         syncFrameControls();
+        syncDeviceStatusControls();
         updateCanvasStatus();
         updateLayerList();
         syncLayerControls();
@@ -1893,7 +1941,7 @@
         state.activeTimelineId = null;
         for (const [imageKey, record] of state.imageRecords) {
           if (imageKey !== state.imageKey) {
-            URL.revokeObjectURL(record.url);
+            if (record.url) URL.revokeObjectURL(record.url);
             state.imageRecords.delete(imageKey);
           }
         }
@@ -1911,6 +1959,11 @@
           targetWidth: state.targetWidth,
           targetHeight: state.targetHeight,
           targetPreset: state.targetPreset,
+          deviceFrame: state.deviceFrame,
+          statusTime: state.statusTime,
+          statusSignal: state.statusSignal,
+          statusWifi: state.statusWifi,
+          statusBattery: state.statusBattery,
           frameMode: state.frameMode,
           imageScale: state.imageScale,
           imageOffsetX: state.imageOffsetX,
@@ -1935,9 +1988,15 @@
         state.targetHeight = previous.targetHeight;
         state.targetPreset = previous.targetPreset || "source";
         $("#devicePreset").value = state.targetPreset;
+        state.deviceFrame = previous.deviceFrame || "none";
+        state.statusTime = previous.statusTime || "09:41";
+        state.statusSignal = previous.statusSignal || 4;
+        state.statusWifi = previous.statusWifi !== false;
+        state.statusBattery = previous.statusBattery || 86;
         state.frameMode = previous.frameMode || "cover";
         state.imageScale = previous.imageScale || 1;
         state.imageOffsetX = previous.imageOffsetX || 0;
+        syncDeviceStatusControls();
         state.imageOffsetY = previous.imageOffsetY || 0;
         syncFrameControls();
         updateCanvasStatus();
@@ -2127,11 +2186,78 @@
         context.restore();
       }
 
+      function drawDeviceStatus(context) {
+        if (state.deviceFrame === "none") return;
+        const height = clamp(canvas.height * 0.042, 18, 40);
+        const centerY = height / 2;
+        const textSize = height * 0.43;
+        const ink = "#20242c";
+        context.save();
+        context.fillStyle = "rgba(255, 255, 255, 0.92)";
+        context.fillRect(0, 0, canvas.width, height);
+        context.fillStyle = ink;
+        context.font = `700 ${textSize}px system-ui, sans-serif`;
+        context.textBaseline = "middle";
+        context.textAlign = "left";
+        context.fillText(state.statusTime, height * 0.42, centerY);
+
+        const batteryWidth = height * 1.28;
+        const batteryHeight = height * 0.48;
+        const rightInset = height * 0.42;
+        const batteryX = canvas.width - rightInset - batteryWidth;
+        const batteryY = centerY - batteryHeight / 2;
+        context.font = `600 ${height * 0.31}px system-ui, sans-serif`;
+        context.textAlign = "right";
+        context.fillText(`${state.statusBattery}%`, batteryX - height * 0.22, centerY);
+        context.strokeStyle = ink;
+        context.lineWidth = Math.max(1, height * 0.07);
+        context.strokeRect(batteryX, batteryY, batteryWidth, batteryHeight);
+        context.fillStyle = ink;
+        context.fillRect(
+          batteryX + height * 0.07,
+          batteryY + height * 0.07,
+          Math.max(0, (batteryWidth - height * 0.14) * state.statusBattery / 100),
+          batteryHeight - height * 0.14
+        );
+        context.fillRect(batteryX + batteryWidth, centerY - height * 0.11, height * 0.1, height * 0.22);
+
+        const wifiX = batteryX - height * 1.08;
+        if (state.statusWifi) {
+          context.strokeStyle = ink;
+          context.lineWidth = Math.max(1, height * 0.075);
+          context.lineCap = "round";
+          [0.46, 0.29, 0.12].forEach((scale) => {
+            context.beginPath();
+            context.arc(wifiX, centerY + height * 0.12, height * scale, Math.PI * 1.18, Math.PI * 1.82);
+            context.stroke();
+          });
+          context.beginPath();
+          context.arc(wifiX, centerY + height * 0.12, height * 0.045, 0, Math.PI * 2);
+          context.fill();
+        }
+
+        const signalRight = wifiX - height * 0.44;
+        const barWidth = height * 0.11;
+        const barGap = height * 0.055;
+        for (let index = 0; index < 5; index += 1) {
+          const barHeight = height * (0.25 + index * 0.13);
+          context.fillStyle = index < state.statusSignal ? ink : "#a8adb7";
+          context.fillRect(
+            signalRight - (index + 1) * barWidth - index * barGap,
+            centerY + height * 0.32 - barHeight,
+            barWidth,
+            barHeight
+          );
+        }
+        context.restore();
+      }
+
       function render() {
         if (!state.loaded) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         drawSourceImage(ctx);
         state.strokes.forEach((stroke) => drawStroke(ctx, stroke));
+        drawDeviceStatus(ctx);
         state.layers.forEach((layer) => drawLayer(layer, ctx, true));
         drawSafeAreaGuide();
         updateTargetMarker();
@@ -2508,7 +2634,35 @@
         $("#statusDot").classList.add("ready");
         $("#statusText").textContent = fileName;
         syncFrameControls();
+        syncDeviceStatusControls();
         syncExportControls();
+      }
+
+      function activateLoadedImage(loadedImage, url, fileName) {
+        const imageKey = `image-${Date.now()}-${++state.timelineSequence}`;
+        state.imageRecords.set(imageKey, { url, image: loadedImage, name: fileName });
+        state.imageUrl = url;
+        state.imageKey = imageKey;
+        image = loadedImage;
+        if (state.targetPreset === "source") {
+          state.targetWidth = loadedImage.naturalWidth;
+          state.targetHeight = loadedImage.naturalHeight;
+        }
+        state.imageScale = 1;
+        state.imageOffsetX = 0;
+        state.imageOffsetY = 0;
+        state.layers = [];
+        state.strokes = [];
+        state.history = [];
+        state.selectedLayer = null;
+        state.activeStroke = null;
+        displayLoadedImage(fileName);
+        selectLayer(null);
+        setTool("select");
+        updateHistoryControls();
+        requestAnimationFrame(fitCanvas);
+        recordHistory(`Image uploaded: ${fileName}`);
+        setNotice("", false);
       }
 
       async function loadImage(file) {
@@ -2525,35 +2679,33 @@
             loadedImage.onerror = () => reject(new Error("This image could not be decoded."));
             loadedImage.src = url;
           });
-          const imageKey = `image-${Date.now()}-${++state.timelineSequence}`;
-          state.imageRecords.set(imageKey, { url, image: loadedImage, name: file.name });
-          state.imageUrl = url;
-          state.imageKey = imageKey;
-          image = loadedImage;
-          if (state.targetPreset === "source") {
-            state.targetWidth = loadedImage.naturalWidth;
-            state.targetHeight = loadedImage.naturalHeight;
-          }
-          state.imageScale = 1;
-          state.imageOffsetX = 0;
-          state.imageOffsetY = 0;
-          state.layers = [];
-          state.strokes = [];
-          state.history = [];
-          state.selectedLayer = null;
-          state.activeStroke = null;
-          displayLoadedImage(file.name);
-          selectLayer(null);
-          setTool("select");
-          updateHistoryControls();
-          requestAnimationFrame(fitCanvas);
-          recordHistory(`Image uploaded: ${file.name}`);
-          setNotice("", false);
+          activateLoadedImage(loadedImage, url, file.name);
         } catch (error) {
           URL.revokeObjectURL(url);
           setNotice(error.message || "The selected image could not be opened.", true);
         } finally {
           $("#fileInput").value = "";
+        }
+      }
+
+      async function loadPresetImage(slotName, baseName) {
+        finishControlEdit();
+        const sources = [`./${baseName}.jpg`, `./${baseName}.png`];
+        for (const source of sources) {
+          try {
+            const loadedImage = new Image();
+            await new Promise((resolve, reject) => {
+              loadedImage.onload = resolve;
+              loadedImage.onerror = () => reject(new Error(`${source} is missing or could not be decoded.`));
+              loadedImage.src = source;
+            });
+            activateLoadedImage(loadedImage, null, `${slotName} · ${source.slice(2)}`);
+            return;
+          } catch (error) {
+            if (source === sources[sources.length - 1]) {
+              setNotice(`${slotName} could not be opened. Add ${baseName}.jpg or ${baseName}.png to the project folder.`, true);
+            }
+          }
         }
       }
 
@@ -2593,6 +2745,7 @@
           }
           drawSourceImage(outputContext);
           state.strokes.forEach((stroke) => drawStroke(outputContext, stroke));
+          drawDeviceStatus(outputContext);
           state.layers.forEach((layer) => drawLayer(layer, outputContext, false));
           output.toBlob((blob) => {
             if (blob) resolve(blob);
@@ -2721,6 +2874,28 @@
       }
 
       $("#devicePreset").addEventListener("change", chooseDevicePreset);
+      $("#deviceFrame").addEventListener("change", (event) => {
+        if (state.loaded) checkpoint();
+        state.deviceFrame = event.target.value;
+        syncDeviceStatusControls();
+        render();
+        if (state.loaded) recordHistory(`Device status bar: ${state.deviceFrame}`);
+      });
+      [["statusTime", "statusTime"], ["statusSignal", "statusSignal"], ["statusWifi", "statusWifi"], ["statusBattery", "statusBattery"]]
+        .forEach(([id, property]) => {
+          const input = $(`#${id}`);
+          input.addEventListener("input", () => {
+            if (!state.loaded) return;
+            undoControlEdit("Status bar updated");
+            if (property === "statusTime") state.statusTime = input.value || "09:41";
+            else if (property === "statusSignal") state.statusSignal = clamp(Math.round(Number(input.value) || 1), 1, 5);
+            else if (property === "statusWifi") state.statusWifi = input.checked;
+            else state.statusBattery = clamp(Math.round(Number(input.value) || 1), 1, 100);
+            render();
+          });
+          input.addEventListener("change", finishControlEdit);
+          input.addEventListener("blur", finishControlEdit);
+        });
       $("#customWidth").addEventListener("input", scheduleCustomFrameSize);
       $("#customHeight").addEventListener("input", scheduleCustomFrameSize);
       $("#imageFrameMode").addEventListener("change", (event) => {
@@ -2753,6 +2928,14 @@
         render();
       });
       $("#fileInput").addEventListener("change", (event) => loadImage(event.target.files[0]));
+      $("#localImageInput").addEventListener("change", (event) => {
+        const file = event.target.files[0];
+        if (file) {
+          enterEditor();
+          loadImage(file);
+        }
+        event.target.value = "";
+      });
       document.querySelectorAll(".upload-zone").forEach((label) => {
         label.addEventListener("keydown", (event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -2776,12 +2959,17 @@
         button.addEventListener("click", () => {
           const mode = button.dataset.workspaceMode;
           if (mode === "new") {
-            state.selectedMode = "new";
-            startNewWorkspace();
+            $("#localImageInput").click();
           } else {
-            openCategoryMode(mode);
+            enterEditor();
+            const slot = mode === "workspaceA" ? "slot-a" : "slot-b";
+            loadPresetImage(mode === "workspaceA" ? "Workspace A" : "Workspace B", slot);
           }
         });
+      });
+      $("#openSlotCButton").addEventListener("click", () => {
+        enterEditor();
+        loadPresetImage("Preset Slot C", "slot-c");
       });
       $("#categoryBackButton").addEventListener("click", () => {
         $("#categoryWorkspace").classList.add("hidden");
